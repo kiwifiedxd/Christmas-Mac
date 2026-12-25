@@ -1,0 +1,2155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,500&family=Inter:wght@400;500&family=Caveat:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --night:#0c1f1b; --panel:#12271f; --parchment:#f4ecd8; --ink:#2b2420;
+  --muted:#9fb3a7; --gold:#d6a84f; --wax:#8c2b2b; --wax-dark:#6e1f1f; --line:rgba(244,236,216,.12);
+  --snow:#eef3f5; --pine:#2f6b4f; --pine-dark:#1c4432; --brown:#6b4a33;
+  --ease-ios: cubic-bezier(.2,0,0,1); --ease-enter: cubic-bezier(0,0,.2,1); --ease-exit: cubic-bezier(.4,0,1,1);
+  color-scheme:dark;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+svg,svg *{outline:none!important;-webkit-user-drag:none}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:var(--night);color:var(--parchment);font:16px/1.6 "Inter",system-ui,sans-serif;
+  min-height:100%;position:relative;overflow-x:hidden}
+
+/* ===== shared background (always present) ===== */
+#scene{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none}
+.sky{position:absolute;inset:0;background:
+  radial-gradient(ellipse at 15% -10%, rgba(214,168,79,.08), transparent 55%),
+  radial-gradient(ellipse at 100% 0%, rgba(140,43,43,.10), transparent 50%),
+  radial-gradient(ellipse 90% 34% at 50% 58%, rgba(60,150,150,.26), transparent 70%),
+  linear-gradient(to bottom,#040c12 0%,#08181d 30%,#0e2a2b 52%,#173c3a 66%,#1c4642 100%)}
+.aurora{position:absolute;top:-10%;left:-10%;width:120%;height:45%;mix-blend-mode:screen;
+  background:
+    radial-gradient(ellipse 60% 100% at 30% 0%, rgba(90,200,170,.18), transparent 60%),
+    radial-gradient(ellipse 50% 100% at 65% 10%, rgba(130,110,220,.14), transparent 60%),
+    radial-gradient(ellipse 45% 100% at 50% -5%, rgba(80,190,210,.12), transparent 65%);
+  filter:blur(18px); animation:auroraDrift 18s ease-in-out infinite alternate}
+@keyframes auroraDrift{0%{transform:translateX(-3%) scaleY(1)}100%{transform:translateX(3%) scaleY(1.08)}}
+.moon{position:absolute;top:7%;right:9%;width:62px;height:62px;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%, #fffdf2, #f3eccb 60%, #e2d8ab 100%);
+  box-shadow:0 0 50px 10px rgba(243,236,203,.25)}
+.star{position:absolute;width:3px;height:3px;background:#fff;border-radius:50%;
+  animation:twinkle 3s ease-in-out infinite}
+@keyframes twinkle{0%,100%{opacity:.25}50%{opacity:1}}
+.flake{position:absolute;top:-5%;color:rgba(244,236,216,.55);animation:fall linear infinite;user-select:none}
+@keyframes fall{to{transform:translateY(112vh)}}
+.shoot{position:absolute;top:12%;left:-10%;width:90px;height:2px;border-radius:2px;
+  background:linear-gradient(90deg, transparent, #fff 60%, #fff);
+  opacity:0;filter:drop-shadow(0 0 4px #fff)}
+.shoot.go{animation:shoot 1.3s ease-in forwards}
+@keyframes shoot{0%{opacity:0;transform:translate(0,0) rotate(18deg)}
+  8%{opacity:1}92%{opacity:1}100%{opacity:0;transform:translate(115vw,37.4vw) rotate(18deg)}}
+#fx{position:absolute;inset:0;pointer-events:auto}
+.ground{position:absolute;left:0;right:0;bottom:0;height:11vh;min-height:70px;
+  background:linear-gradient(to top, var(--pine-dark), transparent)}
+.snowdrift{position:absolute;left:0;right:0;bottom:0;width:100%;height:34px}
+@media (prefers-reduced-motion: reduce){.flake,.shoot,.star,.aurora{animation:none!important}}
+
+#skyTint{position:fixed;inset:0;z-index:1;pointer-events:none;mix-blend-mode:screen;background:transparent;opacity:0}
+
+/* ===== cast containers ===== */
+.cast{position:fixed;inset:0;z-index:2;pointer-events:none;transition:opacity 400ms ease-out}
+.cast.fading{opacity:0}
+.snowman,.tree{pointer-events:auto;cursor:pointer}
+.snowman{position:absolute;left:3%;bottom:8vh;width:34vw;max-width:200px;min-width:108px;transform-origin:bottom center;
+  filter:drop-shadow(0 7px 6px rgba(6,22,40,.45))}
+.tree{position:absolute;overflow:visible;transform-origin:50% 100%}
+.light{animation:glow 2.2s ease-in-out infinite}
+@keyframes glow{0%,100%{opacity:.5}50%{opacity:1}}
+.snowcaps{transition:opacity 1.8s ease-out}
+@media (prefers-reduced-motion: reduce){.light{animation:none!important}}
+.tree-snow{position:fixed;width:5px;height:5px;border-radius:50%;background:var(--snow);
+  opacity:.9;pointer-events:none;z-index:3;animation:treeSnowFall ease-out forwards}
+@keyframes treeSnowFall{to{transform:translateY(var(--fall));opacity:0}}
+
+#giftCast .snowman2{position:absolute;bottom:3vh;pointer-events:auto;cursor:pointer;transform-origin:bottom center}
+
+/* ===== music button ===== */
+#musicBtn{position:fixed;top:16px;left:16px;z-index:5;width:46px;height:46px;border-radius:50%;
+  border:1px solid var(--line);background:var(--panel);color:var(--parchment);font-size:1.1rem;cursor:pointer;
+  box-shadow:0 6px 16px -6px rgba(0,0,0,.6)}
+#musicBtn.on{background:var(--gold);color:#2b2420;border-color:var(--gold)}
+#musicBtn:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+
+/* ===== global touch feedback ===== */
+button,[role="button"]{-webkit-appearance:none;appearance:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation;
+  transition:transform 110ms ease-out,opacity 110ms ease-out,background-color 140ms ease-out}
+button:active:not(:disabled){transform:scale(.97)}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
+
+/* ===== speech bubble ===== */
+#stage{position:fixed;inset:0;z-index:4;display:flex;align-items:center;justify-content:center;
+  padding:70px 16px 48px;pointer-events:none}
+#stage.fading{opacity:0;transition:opacity 400ms ease-out}
+.bubble{width:100%;max-width:300px;background:var(--panel);border:1px solid var(--line);
+  border-radius:18px;box-shadow:0 30px 60px -20px rgba(0,0,0,.65);opacity:0;position:relative;pointer-events:auto}
+.bubble.collapsed{opacity:0;pointer-events:none}
+.bubble::before{content:"";position:absolute;left:28px;bottom:-11px;
+  border-width:11px 8px 0 8px;border-style:solid;border-color:var(--line) transparent transparent transparent}
+.bubble::after{content:"";position:absolute;left:30px;bottom:-8px;
+  border-width:8px 6px 0 6px;border-style:solid;border-color:var(--panel) transparent transparent transparent}
+#closeBubble{position:absolute;top:8px;right:8px;width:22px;height:22px;border-radius:50%;
+  border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--muted);font-size:.85rem;
+  line-height:1;cursor:pointer}
+#closeBubble::after{content:"";position:absolute;inset:-9px}
+#popupTitle{position:fixed;inset:0;z-index:6;display:flex;align-items:flex-start;justify-content:center;
+  pointer-events:none;padding:15vh 24px 0;text-align:center}
+#popupTitle span{font-family:"Fraunces",serif;font-weight:600;font-size:clamp(1.6rem,8vw,2.4rem);
+  color:var(--parchment);letter-spacing:-.01em;display:inline-block;
+  text-shadow:0 2px 18px rgba(0,0,0,.55),0 0 24px rgba(214,168,79,.25);
+  opacity:0;animation:titlePop 5s .25s both}
+@keyframes titlePop{
+  0%{opacity:0;transform:scale(.5) translateY(14px)}
+  9%{opacity:1;transform:scale(1.1) translateY(0)}
+  14%{transform:scale(.97)}
+  18%{transform:scale(1)}
+  78%{opacity:1;transform:scale(1)}
+  100%{opacity:0;transform:scale(.96) translateY(-8px)}
+}
+.bubble-body{padding:16px 16px 18px;max-height:76vh;overflow-y:auto}
+
+h1,h2{font-family:"Fraunces",serif;font-weight:600;margin:0 0 10px;letter-spacing:-.01em}
+h2{font-size:1.4rem}
+p{margin:0 0 10px;color:var(--muted);font-size:.92rem}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+
+label.chk{display:flex;align-items:flex-start;gap:10px;margin:16px 0;color:var(--parchment);font-size:.92rem}
+label.chk input{margin-top:3px}
+
+.btn{display:inline-block;min-height:46px;padding:0 20px;border-radius:10px;border:1px solid var(--line);
+  background:transparent;color:var(--parchment);font:inherit;font-weight:600;cursor:pointer}
+.btn.primary{background:var(--gold);border-color:var(--gold);color:#2b2420}
+.btn:disabled{opacity:.4;cursor:default}
+
+/* ===== page-by-page instructions ===== */
+.steps{position:relative;min-height:70px}
+.big-line{font-family:"Fraunces",serif;font-weight:600;font-size:1rem;color:var(--parchment);margin-bottom:5px}
+.step.enter-fwd{animation:stepInFwd 220ms var(--ease-ios)}
+.step.enter-back{animation:stepInBack 220ms var(--ease-ios)}
+@keyframes stepInFwd{from{opacity:0;transform:translateX(8px)}to{opacity:1;transform:translateX(0)}}
+@keyframes stepInBack{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:translateX(0)}}
+.steprow{display:flex;align-items:center;justify-content:space-between;margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+.navbtn{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--parchment);font-size:1rem;cursor:pointer;line-height:1}
+.navbtn:disabled{opacity:.3;cursor:default}
+.dots{display:flex;gap:7px}
+.dots span{width:7px;height:7px;border-radius:50%;background:var(--line);display:inline-block}
+.dots span.on{background:var(--gold)}
+
+/* ===== task card (plain rounded rect, no tail) ===== */
+#taskStage{position:fixed;inset:0;z-index:4;display:flex;align-items:center;justify-content:center;padding:24px 16px}
+#taskCard{width:100%;max-width:340px;background:var(--panel);border:1px solid var(--line);border-radius:20px;
+  box-shadow:0 30px 60px -20px rgba(0,0,0,.65);padding:22px 20px 24px;opacity:0;transform:scale(.92);
+  transition:opacity 280ms var(--ease-enter), transform 280ms var(--ease-enter)}
+#taskCard.show{opacity:1;transform:scale(1)}
+.quote{font-style:italic;background:rgba(255,255,255,.04);border-left:3px solid var(--gold);
+  padding:9px 12px;border-radius:0 8px 8px 0;margin:4px 0 12px;color:var(--parchment);font-size:.9rem}
+.backlink{background:none;border:0;color:var(--muted);font:inherit;font-size:.85rem;text-decoration:underline;
+  cursor:pointer;padding:0;margin-top:14px}
+
+/* ===== 3D landscape: layered hills that shift slightly with your finger / mouse / phone tilt ===== */
+.layer{position:absolute;left:-40px;right:-40px;top:-24px;bottom:-24px;pointer-events:none;will-change:transform}
+.layer>canvas{position:absolute;left:0;top:0;width:100%;height:100%}
+.mistL{overflow:hidden}
+.mistband{position:absolute;left:0;width:200%;animation:mistDrift 120s linear infinite;
+  background-image:
+    radial-gradient(ellipse 30% 55% at 18% 60%, rgba(180,220,232,.24), transparent 70%),
+    radial-gradient(ellipse 26% 40% at 55% 45%, rgba(160,205,222,.20), transparent 70%),
+    radial-gradient(ellipse 22% 50% at 85% 62%, rgba(190,225,236,.22), transparent 70%);
+  background-size:50% 100%;background-repeat:repeat-x;
+  -webkit-mask-image:linear-gradient(transparent,#000 35%,#000 65%,transparent);mask-image:linear-gradient(transparent,#000 35%,#000 65%,transparent)}
+#lyMist1 .mistband{top:43%;height:17%}
+#lyMist2 .mistband{top:54%;height:18%;animation-duration:85s;animation-direction:reverse}
+@keyframes mistDrift{to{transform:translateX(-50%)}}
+#treeGlow{position:absolute;border-radius:50%;pointer-events:none;mix-blend-mode:screen;
+  background:radial-gradient(circle,rgba(255,205,120,.40) 0%,rgba(255,190,110,.13) 40%,rgba(255,190,110,0) 70%);
+  animation:treeGlowPulse 3.2s ease-in-out infinite}
+@keyframes treeGlowPulse{0%,100%{opacity:.75}50%{opacity:1}}
+.cabin{position:absolute;overflow:visible;pointer-events:auto}
+.cabin .win{animation:winFlicker 4.5s ease-in-out infinite}
+@keyframes winFlicker{0%,100%{opacity:1}30%{opacity:.86}34%{opacity:1}70%{opacity:.92}}
+.cabin .smoke circle{opacity:0;transform-box:fill-box;transform-origin:center;animation:smoke 5.1s ease-out infinite}
+@keyframes smoke{0%{opacity:0;transform:translate(0,0) scale(.5)}15%{opacity:.55}100%{opacity:0;transform:translate(16px,-42px) scale(2.4)}}
+.lamp{position:absolute;pointer-events:none}
+.lamp svg{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible}
+.lamp .glow{position:absolute;border-radius:50%;mix-blend-mode:screen;
+  background:radial-gradient(circle,rgba(255,196,110,.65) 0%,rgba(255,160,70,.22) 32%,rgba(255,150,60,0) 68%);
+  animation:lampFlicker 5s linear infinite}
+@keyframes lampFlicker{0%,100%{opacity:.92}7%{opacity:.78}11%{opacity:.96}38%{opacity:.88}52%{opacity:1}68%{opacity:.82}83%{opacity:.97}}
+#snowGlow{position:absolute;left:0;top:0;width:90vw;height:36vh;margin:-18vh 0 0 -45vw;pointer-events:none;mix-blend-mode:screen;opacity:0}
+#snowfall{position:fixed;inset:0;width:100%;height:100%;z-index:3;pointer-events:none}
+@media (prefers-reduced-motion: reduce){.mistband,#treeGlow,.cabin .win,.cabin .smoke circle,.lamp .glow{animation:none!important}.cabin .smoke{display:none}}
+
+/* ===== inside the cabin ===== */
+body.inRoom #scene,body.inRoom #snowfall,body.inRoom #mainCast,body.inRoom #skyTint{visibility:hidden}
+.cabin{cursor:pointer}
+#room{position:fixed;inset:0;z-index:4;background:#33241c;overflow:hidden;opacity:0;transition:opacity 400ms ease-out}
+#room.show{opacity:1}
+#room>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#roomTint{position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen;opacity:0}
+#roomBack{position:absolute;top:calc(16px + env(safe-area-inset-top,0px));right:16px;min-height:46px;padding:0 16px;background:var(--panel)}
+.flame{transform-box:fill-box;transform-origin:50% 100%;animation:flick .45s ease-in-out infinite alternate}
+@keyframes flick{0%{transform:scale(1,1) skewX(0)}100%{transform:scale(.9,1.14) skewX(4deg)}}
+.rflake{animation:rFall linear infinite}
+@keyframes rFall{0%{transform:translate(0,0);opacity:0}10%{opacity:.9}100%{transform:translate(var(--dr),196px);opacity:.9}}
+.spark{animation:sparkOut 1.5s ease-out forwards}
+@keyframes sparkOut{0%{transform:translate(0,0);opacity:1}100%{transform:translate(var(--dx),calc(var(--dy) + 14px));opacity:0}}
+
+/* ===== speech tips ("Tap here", "Touch") ===== */
+.tip{position:absolute;z-index:3;padding:7px 14px;border-radius:12px;background:var(--panel);border:1px solid var(--gold);color:var(--parchment);
+  font:600 .9rem "Fraunces",serif;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity 300ms ease-out;box-shadow:0 8px 20px -8px rgba(0,0,0,.6)}
+.tip.show{opacity:1;animation:tipBob 1.4s ease-in-out infinite}
+.tip::after{content:"";position:absolute;left:50%;bottom:-7px;margin-left:-7px;border-style:solid;border-width:7px 7px 0;border-color:var(--gold) transparent transparent}
+@keyframes tipBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+#snowTip{left:calc(3% + clamp(108px,34vw,200px)*.5);bottom:calc(8vh + clamp(108px,34vw,200px)*1.42);translate:-50% 0}
+#treeTip{translate:-50% -100%}
+
+
+/* ===== gift 1 + the bouquet ===== */
+#gift1,#gift2{cursor:pointer;transform-box:fill-box;transform-origin:50% 100%}
+#gift1.hop,#gift2.hop{animation:giftHop 480ms ease-out}
+@keyframes giftHop{0%{transform:translateY(0) scale(1)}30%{transform:translateY(-10px) scale(1.05,.95)}60%{transform:translateY(-14px)}100%{transform:translateY(0) scale(1)}}
+#bouquet{position:fixed;inset:0;z-index:4;opacity:0;transition:opacity 450ms ease-out;overflow:hidden;background:
+ radial-gradient(circle at 12% 14%,rgba(255,214,130,.55) 0 2px,rgba(255,214,130,0) 7px),
+ radial-gradient(circle at 86% 10%,rgba(255,214,130,.5) 0 2px,rgba(255,214,130,0) 7px),
+ radial-gradient(circle at 24% 30%,rgba(255,120,110,.4) 0 3px,rgba(255,120,110,0) 9px),
+ radial-gradient(circle at 78% 26%,rgba(255,214,130,.4) 0 3px,rgba(255,214,130,0) 9px),
+ radial-gradient(circle at 8% 58%,rgba(255,214,130,.35) 0 2px,rgba(255,214,130,0) 7px),
+ radial-gradient(circle at 92% 62%,rgba(255,120,110,.35) 0 3px,rgba(255,120,110,0) 9px),
+ radial-gradient(ellipse 80% 60% at 50% 38%,#2c5a45 0,#16372b 55%,#0a1c16 100%)}
+#bouquet.show{opacity:1}
+#bqSnow{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+#bqCv{position:absolute;left:0;top:0;width:100%;height:calc(100% - 84px);display:block}
+#bqSw{position:absolute;left:0;right:0;bottom:max(20px,env(safe-area-inset-bottom));display:flex;justify-content:center;gap:18px}
+#bqSw button{width:34px;height:34px;border-radius:50%;border:2px solid #f4ecd8;background:var(--c);cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.5)}
+#bqSw button[aria-pressed=true]{outline:2px solid #d6a84f;outline-offset:3px}
+#bqBack{position:absolute;top:calc(16px + env(safe-area-inset-top,0px));right:16px;min-height:46px;padding:0 16px;background:var(--panel);z-index:2}
+#bqMsg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;color:var(--parchment);font:italic 1.1rem "Fraunces",serif}
+
+/* ===== gift 2: the wish letter ===== */
+#wish{position:fixed;inset:0;z-index:4;opacity:0;transition:opacity 450ms ease-out;overflow:hidden;display:flex;flex-direction:column}
+#wish.show{opacity:1}
+#wSnow{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+#wBack{position:absolute;top:calc(16px + env(safe-area-inset-top,0px));right:16px;min-height:46px;padding:0 16px;background:var(--panel);z-index:6}
+#wStage{--W:min(300px,82vw);--H:calc(var(--W) * .667);position:relative;flex:1;min-height:0;margin-top:70px}
+#letter{position:absolute;left:50%;top:50%;z-index:2;transform:translate(-50%,-50%) rotate(-.6deg);width:min(340px,90vw);height:min(100%,540px);box-sizing:border-box;
+  display:flex;flex-direction:column;padding:16px 20px 14px;background:#f7f0de;color:#3a2a20;border:8px solid transparent;
+  border-image:repeating-linear-gradient(45deg,#b3202d 0 10px,#f7f0de 10px 20px,#2f6b4f 20px 30px,#f7f0de 30px 40px) 8;box-shadow:0 24px 60px -10px rgba(0,0,0,.6);
+  transition:transform 800ms cubic-bezier(.4,0,.2,1)}
+#letter .stamp{position:absolute;top:8px;right:10px;width:38px;height:48px;border:2px dashed #b3202d;background:#fff6e2;display:grid;place-items:center;transform:rotate(4deg)}
+#letter .head{font:700 1.9rem/1.1 "Caveat",cursive;color:#9d1f2a;padding-right:50px}
+#letter .rule{display:flex;align-items:center;gap:8px;color:#b3202d;font-size:.8rem;margin:2px 0 6px}
+#letter .rule::before,#letter .rule::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,rgba(179,32,45,.55))}
+#letter .rule::after{transform:scaleX(-1)}
+#wishText{flex:1;min-height:0;width:100%;resize:none;border:0;outline:0;padding:0;border-radius:0;
+  background:repeating-linear-gradient(transparent 0 29px,rgba(150,110,70,.28) 29px 30px) local;font:500 1.4rem/30px "Caveat",cursive;color:#3a2a20;-webkit-user-select:text;user-select:text}
+#wishText::placeholder,#wishName::placeholder{color:rgba(90,60,40,.45)}
+#letter .foot{display:flex;align-items:baseline;gap:10px;margin-top:10px;font:500 1.35rem "Caveat",cursive;color:#5a3a28}
+#wishName{flex:1;min-width:0;border:0;border-bottom:1px solid rgba(150,110,70,.55);border-radius:0;background:transparent;font:700 1.45rem "Caveat",cursive;color:#9d1f2a;outline:0;padding:0 2px;-webkit-user-select:text;user-select:text}
+.e-back,.e-front,.e-flap,.wax{position:absolute;left:50%;top:50%;width:var(--W);margin-left:calc(var(--W) / -2);opacity:0;pointer-events:none}
+.e-back,.e-front{height:var(--H);margin-top:calc(var(--H) / -2);border-radius:4px;transition:opacity 400ms ease}
+.e-back{z-index:1;background:#dbc89a}
+.e-front{z-index:3;background:linear-gradient(#f1e5c3,#e6d6ac);clip-path:polygon(0 0,50% 55%,100% 0,100% 100%,0 100%)}
+.e-flap{z-index:4;height:calc(var(--H) * .55);margin-top:calc(var(--H) / -2);transform-origin:50% 0;transform:perspective(900px) rotateX(180deg);transition:opacity 400ms ease,transform 650ms cubic-bezier(.4,0,.2,1)}
+.e-flap::before,.e-flap::after{content:"";position:absolute;inset:0;clip-path:polygon(0 0,100% 0,50% 100%);-webkit-backface-visibility:hidden;backface-visibility:hidden}
+.e-flap::before{background:linear-gradient(#ecdfb8,#dcc994)}
+.e-flap::after{background:repeating-linear-gradient(45deg,#2f6b4f 0 8px,#26573f 8px 16px);transform:rotateX(180deg)}
+.wax{z-index:5;width:70px;height:70px;margin:calc(var(--H) * .05 - 35px) 0 0 -35px;border-radius:52% 48% 55% 45% / 48% 54% 46% 52%;display:grid;place-items:center;
+  background:radial-gradient(circle at 35% 30%,#e0524f 0,#b3202d 45%,#7a141c 100%);box-shadow:0 6px 14px rgba(0,0,0,.45),inset 0 -4px 8px rgba(0,0,0,.35),inset 0 3px 6px rgba(255,255,255,.25);
+  color:rgba(70,8,14,.6);font-size:26px;transform:scale(1.9);transition:transform 380ms cubic-bezier(.34,1.56,.64,1),opacity 150ms}
+.wax::before{content:"";position:absolute;inset:9px;border-radius:50%;border:2px solid rgba(60,5,10,.4)}
+#wish.sealing .e-back,#wish.sealing .e-front,#wish.sealing .e-flap{opacity:1}
+#wish.sealing #letter{transform:translate(-50%,-50%) scale(.8,.33) rotate(0)}
+#wish.closed .e-flap{transform:perspective(900px) rotateX(0)}
+#wish.waxed .wax{opacity:1;transform:scale(1)}
+#wBar{flex:none;text-align:center;padding:10px 20px max(18px,env(safe-area-inset-bottom));z-index:3}
+#wMsg{min-height:1.5em;margin-bottom:8px;color:var(--parchment);font:italic 1rem "Fraunces",serif}
+#wSeal{width:100%;max-width:340px}
+#wNote{margin:8px 0 0;font-size:.78rem;color:var(--muted)}
+
+/* ===== "Tap" tips above the gifts ===== */
+.gtip{animation:gtipBob 1.4s ease-in-out infinite;pointer-events:none}
+.gtip.gone{display:none}
+@keyframes gtipBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+/* ===== gift 3: the firework show ===== */
+#fwNote{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:76px 16px max(16px,env(safe-area-inset-bottom));pointer-events:none;visibility:hidden}
+#fwNote.show{visibility:visible}
+.fwCard{width:min(340px,100%);min-height:0;overflow-y:auto;padding:16px 20px;background:#f7f0de;color:#3a2a20;border:8px solid transparent;border-image:repeating-linear-gradient(45deg,#b3202d 0 10px,#f7f0de 10px 20px,#2f6b4f 20px 30px,#f7f0de 30px 40px) 8;box-shadow:0 24px 60px -10px rgba(0,0,0,.6);pointer-events:none;opacity:0;transform:translateY(20px) scale(.94);transition:opacity 500ms,transform 500ms}
+.fwTo{font:700 1.9rem/1.1 "Caveat",cursive;color:#9d1f2a}
+.fwRule{text-align:center;color:#b3202d;font-size:.8rem}
+.fwCard p{margin:6px 0;white-space:pre-line;font:500 1.4rem/30px "Caveat",cursive;color:#3a2a20}
+.fwFrom{text-align:right;font:700 1.45rem "Caveat",cursive;color:#9d1f2a}
+#fwPost{position:relative;flex:none;width:128px;height:156px;align-self:flex-start;margin-top:14px;cursor:pointer;visibility:hidden}
+#fwSnowman{width:100%;height:100%;overflow:visible}
+#fwNote.show #fwPost{visibility:visible;pointer-events:auto}
+.fwArm{transform-origin:82px 88px;transform:rotate(85deg);transition:transform 700ms 200ms cubic-bezier(.34,1.56,.64,1)}
+#fwNote.show .fwArm{transform:none}
+.fwTap{position:absolute;left:84px;top:0;padding:2px 12px;border-radius:8px;background:#12271f;border:1px solid #d6a84f;font:600 .85rem "Fraunces",serif;color:#f4ecd8;animation:gtipBob 1.4s ease-in-out infinite}
+#fwNote.open .fwCard{opacity:1;transform:none;pointer-events:auto}
+#fwNote.open .fwTap{display:none}
+#fwMen.boom .you{display:none}
+.puff{position:absolute;left:0;top:0;border-radius:50%;background:#fff;box-shadow:0 0 6px #fff;pointer-events:none;z-index:5}
+#show{position:fixed;inset:0;z-index:4;opacity:0;transition:opacity 450ms ease-out;overflow:hidden;background:#030914}
+#show.show{opacity:1}
+#show canvas{position:absolute;left:0;top:0;pointer-events:none}
+#fwMen{position:absolute;overflow:visible;cursor:pointer}
+#fwMen .rim{fill:none;stroke:hsl(var(--fh,40),100%,82%);stroke-width:1.1;stroke-linecap:round;opacity:0}
+#fwMen.lit .rim{animation:rimFlash 1000ms ease-out}
+@keyframes rimFlash{0%{opacity:.95}100%{opacity:0}}
+.head{transform-origin:62px 60px;animation:fwLook 5.2s ease-in-out infinite alternate}
+.head.hR{transform-origin:138px 60px;animation-duration:4.4s;animation-direction:alternate-reverse}
+@keyframes fwLook{from{transform:rotate(-2.6deg)}to{transform:rotate(2.6deg)}}
+.tail{animation:fwTail 2.6s ease-in-out infinite alternate;transform-origin:69px 64.6px}
+.tail.tR{transform-origin:130px 64.6px;animation-delay:-1.1s}
+@keyframes fwTail{from{transform:rotate(-5deg)}to{transform:rotate(7deg)}}
+.hrt{transform-box:fill-box;transform-origin:50% 100%;animation:fwHeart 4.2s ease-out infinite;opacity:0}
+@keyframes fwHeart{0%{opacity:0;transform:translateY(2px) scale(.4)}15%{opacity:1}80%{opacity:.9}100%{opacity:0;transform:translateY(-22px) scale(1.15)}}
+#fwTint{position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen;opacity:0}
+#fwBack{position:absolute;top:calc(16px + env(safe-area-inset-top,0px));right:16px;min-height:46px;padding:0 16px;background:var(--panel);z-index:2}
+.pair{animation:fwSway 4.8s ease-in-out infinite;transform-origin:100px 104px}
+@keyframes fwSway{0%,100%{transform:translateX(-2.5px) rotate(-.9deg)}50%{transform:translateX(2.5px) rotate(.9deg)}}
+.wob{animation:fwWob 3.3s ease-in-out infinite alternate;transform-origin:138px 104px}
+@keyframes fwWob{from{transform:rotate(-1.3deg)}to{transform:rotate(1.3deg)}}
+</style>
+</head>
+<body>
+
+<div id="scene" aria-hidden="true">
+  <div class="sky"></div>
+  <div class="aurora"></div>
+  <div class="moon"></div>
+  <div id="stars"></div>
+  <div class="shoot" id="shoot"></div>
+  <canvas id="fx" aria-label="Fireworks display"></canvas>
+  <div class="layer" id="lyMountains"><canvas></canvas></div>
+  <div class="layer" id="lyFar"><canvas></canvas></div>
+  <div class="layer mistL" id="lyMist1"><div class="mistband"></div></div>
+  <div class="layer" id="lyMid">
+    <canvas></canvas>
+    <div id="treeGlow"></div>
+    <svg class="tree" viewBox="0 0 170 230" xmlns="http://www.w3.org/2000/svg" role="button" tabindex="0" aria-label="Christmas tree">
+      <rect x="-34" y="-14" width="238" height="270" fill="transparent"/>
+    <rect x="76" y="200" width="18" height="24" fill="var(--brown)"/>
+    <polygon points="85,10 130,90 40,90" fill="var(--pine)"/>
+    <polygon points="85,55 140,140 30,140" fill="var(--pine)"/>
+    <polygon points="85,105 150,200 20,200" fill="var(--pine)"/>
+    <polygon points="85,2 92,16 78,16" fill="var(--gold)" class="light"/>
+    <polyline points="70,60 105,70 60,110 110,120 85,130 50,165 120,175 85,185" fill="none" stroke="var(--pine-dark)" stroke-width="1.5" opacity=".6"/>
+    <circle cx="70" cy="60" r="8" fill="#c0392b" opacity=".3" class="light" style="animation-delay:.3s"/>
+    <circle cx="70" cy="60" r="4.5" fill="#c0392b" class="light" style="animation-delay:.3s"/>
+    <circle cx="105" cy="70" r="8" fill="var(--gold)" opacity=".3" class="light" style="animation-delay:1s"/>
+    <circle cx="105" cy="70" r="4.5" fill="var(--gold)" class="light" style="animation-delay:1s"/>
+    <circle cx="60" cy="110" r="8" fill="#3f7fd1" opacity=".3" class="light" style="animation-delay:.6s"/>
+    <circle cx="60" cy="110" r="4.5" fill="#3f7fd1" class="light" style="animation-delay:.6s"/>
+    <circle cx="110" cy="120" r="8" fill="#c0392b" opacity=".3" class="light" style="animation-delay:1.4s"/>
+    <circle cx="110" cy="120" r="4.5" fill="#c0392b" class="light" style="animation-delay:1.4s"/>
+    <circle cx="85" cy="130" r="8" fill="var(--gold)" opacity=".3" class="light" style="animation-delay:.2s"/>
+    <circle cx="85" cy="130" r="4.5" fill="var(--gold)" class="light" style="animation-delay:.2s"/>
+    <circle cx="50" cy="165" r="8.5" fill="#3f7fd1" opacity=".3" class="light" style="animation-delay:1.1s"/>
+    <circle cx="50" cy="165" r="5" fill="#3f7fd1" class="light" style="animation-delay:1.1s"/>
+    <circle cx="120" cy="175" r="8.5" fill="#c0392b" opacity=".3" class="light" style="animation-delay:.8s"/>
+    <circle cx="120" cy="175" r="5" fill="#c0392b" class="light" style="animation-delay:.8s"/>
+    <circle cx="85" cy="185" r="8.5" fill="var(--gold)" opacity=".3" class="light" style="animation-delay:1.6s"/>
+    <circle cx="85" cy="185" r="5" fill="var(--gold)" class="light" style="animation-delay:1.6s"/>
+    <g class="snowcaps" id="treeSnow">
+      <path d="M72 16 Q85 6 98 16 Q89 22 85 20 Q81 22 72 16Z" fill="var(--snow)"/>
+      <path d="M55 64 Q85 50 115 64 Q98 74 85 70 Q72 74 55 64Z" fill="var(--snow)"/>
+      <path d="M38 114 Q85 96 132 114 Q110 127 85 122 Q60 127 38 114Z" fill="var(--snow)"/>
+    </g>
+  </svg>
+    <svg class="cabin" viewBox="0 0 120 90" xmlns="http://www.w3.org/2000/svg" role="button" tabindex="0" aria-label="Go inside the cabin">
+<defs>
+<radialGradient id="cabinWin" cx=".5" cy=".5" r=".7"><stop offset="0" stop-color="#fff3c2"/><stop offset=".6" stop-color="#ffc062"/><stop offset="1" stop-color="#f08a2c"/></radialGradient>
+<radialGradient id="cabinHalo"><stop offset="0" stop-color="#ffb556" stop-opacity=".55"/><stop offset="1" stop-color="#ffb556" stop-opacity="0"/></radialGradient>
+<linearGradient id="cabinWood" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#4a2f20"/><stop offset=".6" stop-color="#63402b"/><stop offset="1" stop-color="#7a5136"/></linearGradient>
+</defs>
+<rect x="76" y="10" width="11" height="28" fill="#4b3a36"/>
+<rect x="74" y="8" width="15" height="4.5" rx="2" fill="#e8f2f8"/>
+<rect x="14" y="40" width="78" height="42" fill="url(#cabinWood)"/>
+<path d="M14 47.5H92M14 55H92M14 62.5H92M14 70H92M14 77.5H92" stroke="#35200f" stroke-width="1.1" opacity=".75"/>
+<polygon points="3,45 53,9 103,45" fill="#33241f"/>
+<path d="M5 44 L53 11 L101 44 L96 44 Q91 48.5 85 44 Q77 49 69 44 Q61 48.5 53 44 Q45 49 37 44 Q29 48.5 21 44 Q14 47.5 10 44Z" fill="#eef6fb"/>
+<path d="M53 11 L101 44 L96 44 Q91 48.5 85 44 L70 33Z" fill="#cfe2ee" opacity=".55"/>
+<circle cx="30" cy="59" r="17" fill="url(#cabinHalo)"/>
+<circle cx="78" cy="59" r="17" fill="url(#cabinHalo)"/>
+<rect class="win" x="22" y="52" width="16" height="14" rx="1.2" fill="url(#cabinWin)" stroke="#2b1b12" stroke-width="1.6"/>
+<path d="M30 52V66M22 59H38" stroke="#2b1b12" stroke-width="1"/>
+<rect class="win" x="70" y="52" width="16" height="14" rx="1.2" fill="url(#cabinWin)" stroke="#2b1b12" stroke-width="1.6" style="animation-delay:-1.3s"/>
+<path d="M78 52V66M70 59H86" stroke="#2b1b12" stroke-width="1"/>
+<rect x="46" y="56" width="16" height="26" rx="1.6" fill="#3a2418"/>
+<rect x="47.6" y="58" width="12.8" height="9" rx="1" fill="#ffbd5a" opacity=".5"/>
+<circle cx="58.5" cy="70" r="1.1" fill="#e8b96a"/>
+<path d="M6 85 Q20 76 34 82 Q50 74 66 82 Q82 75 98 82 Q108 79 114 86 L114 90 L6 90Z" fill="#dbeaf4"/>
+<g class="smoke" fill="#d9e8f0"><circle cx="82" cy="7" r="3" style="animation-delay:0s"/><circle cx="82" cy="7" r="3" style="animation-delay:-1.7s"/><circle cx="82" cy="7" r="3" style="animation-delay:-3.4s"/></g>
+</svg>
+  <div class="tip" id="treeTip">Touch</div>
+  </div>
+  <div class="layer mistL" id="lyMist2"><div class="mistband"></div></div>
+  <div class="layer" id="lyTerrain"><canvas></canvas><div id="lamps"></div></div>
+  <div id="snowGlow"></div>
+</div>
+<div id="skyTint" aria-hidden="true"></div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="snowmanSym" viewBox="0 0 120 170">
+      <ellipse cx="60" cy="140" rx="38" ry="30" fill="var(--snow)"/>
+      <circle cx="60" cy="92" r="27" fill="var(--snow)"/>
+      <circle cx="60" cy="48" r="19" fill="var(--snow)"/>
+      <line x1="30" y1="95" x2="4" y2="80" stroke="var(--brown)" stroke-width="3" stroke-linecap="round"/>
+      <line x1="90" y1="95" x2="116" y2="78" stroke="var(--brown)" stroke-width="3" stroke-linecap="round"/>
+      <path d="M38 55 Q60 70 82 55 L82 64 Q60 80 38 64 Z" fill="var(--wax)"/>
+      <rect x="70" y="56" width="10" height="16" fill="var(--wax-dark)"/>
+      <circle cx="53" cy="44" r="2.2" fill="#2b2420"/>
+      <circle cx="67" cy="44" r="2.2" fill="#2b2420"/>
+      <polygon points="60,48 76,52 60,56" fill="#e07b33"/>
+      <circle cx="60" cy="82" r="2.4" fill="#2b2420"/>
+      <circle cx="60" cy="96" r="2.4" fill="#2b2420"/>
+      <circle cx="60" cy="110" r="2.4" fill="#2b2420"/>
+      <path d="M42 38 Q42 17 60 17 Q78 17 78 38 Z" fill="var(--wax)"/>
+      <rect x="40" y="34" width="40" height="8" rx="4" fill="var(--wax-dark)"/>
+      <circle cx="60" cy="14" r="6" fill="var(--snow)"/>
+    </symbol>
+    <radialGradient id="lampGlass" cx=".5" cy=".5" r=".6"><stop offset="0" stop-color="#fff0c0"/><stop offset=".6" stop-color="#ffc56a"/><stop offset="1" stop-color="#ef8a2e"/></radialGradient>
+    <symbol id="lampSym" viewBox="0 0 40 120"><ellipse cx="20" cy="118.5" rx="10" ry="2.4" fill="#06121a" opacity=".55"/>
+<path d="M13 118 Q16 108 18 102 L22 102 Q24 108 27 118Z" fill="#1b2a31"/>
+<rect x="18" y="36" width="4" height="68" fill="#1f2f37"/>
+<rect x="19.7" y="36" width="1" height="68" fill="#5b7a86" opacity=".7"/>
+<rect x="15.5" y="98" width="9" height="4.5" rx="1.2" fill="#273a43"/>
+<rect x="16.5" y="62" width="7" height="3" rx="1" fill="#273a43"/>
+<path d="M20 38 Q11 37 10.5 29 M20 38 Q29 37 29.5 29" stroke="#1f2f37" stroke-width="1.7" fill="none" stroke-linecap="round"/>
+<polygon points="12,14 28,14 25.5,36 14.5,36" fill="url(#lampGlass)" stroke="#1b2a31" stroke-width="1.6" stroke-linejoin="round"/>
+<line x1="20" y1="14" x2="20" y2="36" stroke="#1b2a31" stroke-width=".8"/>
+<polygon points="8.5,14.5 20,3 31.5,14.5" fill="#1b2a31"/>
+<circle cx="20" cy="2.6" r="1.9" fill="#1b2a31"/>
+<rect x="13.5" y="35.5" width="13" height="3" rx="1.2" fill="#1b2a31"/>
+<circle cx="20" cy="24" r="6.4" fill="#fff0c4" opacity=".9"/>
+<circle cx="20" cy="24" r="3.8" fill="#fffdf0"/>
+<path d="M17.4 26.4 l1.3 -4.2 l1.3 4.2 l1.3 -4.2 l1.3 4.2" stroke="#ff9524" stroke-width=".95" fill="none" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+  </defs>
+</svg>
+
+<canvas id="snowfall" aria-hidden="true"></canvas>
+
+<div id="mainCast" class="cast">
+  <svg class="snowman" viewBox="0 0 120 170" xmlns="http://www.w3.org/2000/svg" role="button" tabindex="0" aria-label="Snowman">
+    <use href="#snowmanSym"/>
+  </svg>
+  <div class="tip" id="snowTip">Tap house</div>
+
+
+</div>
+
+<div id="giftCast" class="cast" hidden></div>
+
+<audio id="bgm" loop preload="none"><source src="repo/music.mp3" type="audio/mpeg"></audio>
+<button id="musicBtn" aria-label="Pause music">🎵</button>
+<main id="stage">
+</main>
+
+<div id="taskStage" hidden>
+  <div id="taskCard">
+    <h2>Here's Your Task 1</h2>
+    <p>Type <b>"Ich liebe dich"</b> 30 times and send a screenshot to Kiwi.</p>
+    <p>I know you're travelling, so promise me you'll do it later:</p>
+    <p class="quote">I promise that I'll type "Ich liebe dich" 30 times and send a screenshot to Kiwi.</p>
+    <label class="chk"><input type="checkbox" id="taskTick"> I promise.</label>
+    <button class="btn primary" id="sendTaskBtn" disabled style="width:100%">Send This To Kiwi</button>
+    <button class="backlink" id="taskBack">← Back</button>
+  </div>
+</div>
+
+
+
+<div id="room" hidden aria-label="Inside the cabin">
+<svg viewBox="0 0 400 720" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">
+<defs>
+ <linearGradient id="rWall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a3326"/><stop offset="1" stop-color="#2f2018"/></linearGradient>
+ <linearGradient id="rFloor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a2f1d"/><stop offset="1" stop-color="#21130c"/></linearGradient>
+ <linearGradient id="rSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#040c12"/><stop offset=".6" stop-color="#0e2a2b"/><stop offset="1" stop-color="#1c4642"/></linearGradient>
+ <radialGradient id="rWarm"><stop offset="0" stop-color="#ffb556" stop-opacity=".55"/><stop offset="1" stop-color="#ffb556" stop-opacity="0"/></radialGradient>
+ <radialGradient id="rFire"><stop offset="0" stop-color="#ff9a3c" stop-opacity=".7"/><stop offset="1" stop-color="#ff7a1c" stop-opacity="0"/></radialGradient>
+ <radialGradient id="rVig" cx="200" cy="360" r="520" gradientUnits="userSpaceOnUse"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".5"/></radialGradient>
+ <pattern id="rBoards" width="44" height="40" patternUnits="userSpaceOnUse"><path d="M0 0V40" stroke="#000" stroke-opacity=".2" stroke-width="2"/></pattern>
+ <pattern id="rPlanks" width="90" height="56" patternUnits="userSpaceOnUse"><path d="M0 28H90M0 56H90M30 0V28M75 28V56" stroke="#000" stroke-opacity=".3" stroke-width="1.5" fill="none"/></pattern>
+ <pattern id="rBrick" width="30" height="16" patternUnits="userSpaceOnUse"><path d="M0 8H30M0 0H30M10 0V8M25 8V16" stroke="#3b342e" stroke-width="1.5" fill="none"/></pattern>
+ <clipPath id="rGlass"><rect x="112" y="82" width="176" height="186"/></clipPath>
+ <g id="rSock"><rect x="0" y="0" width="13" height="7" fill="#f4ecd8"/><path d="M0 7H13V24L24 33Q27 42 17 43Q8 44 4 36L0 28Z"/></g>
+
+ <linearGradient id="tGrad" x1="248" y1="0" x2="388" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#4b9a69"/><stop offset=".55" stop-color="#2d6b4c"/><stop offset="1" stop-color="#1b4333"/></linearGradient>
+ <linearGradient id="tShade" x1="0" y1="0" x2="0" y2="1"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".5"/></linearGradient>
+ <pattern id="tNeedle" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(28)"><path d="M2 2l5 2M9 8l5 2M1 10l5 2M8 0l4 1.5" stroke="#9bd2a8" stroke-opacity=".22" stroke-width="1.2" stroke-linecap="round" fill="none"/><path d="M4 6l5 2M11 4l3 1" stroke="#000" stroke-opacity=".25" stroke-width="1.2" stroke-linecap="round" fill="none"/></pattern>
+ <radialGradient id="tShadow"><stop offset="0" stop-color="#000" stop-opacity=".55"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+ <linearGradient id="skirtG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fbf5e6"/><stop offset="1" stop-color="#bfb398"/></linearGradient>
+ <linearGradient id="trunkG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8a6140"/><stop offset="1" stop-color="#4c3322"/></linearGradient>
+ <linearGradient id="starG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff2b0"/><stop offset="1" stop-color="#d6a84f"/></linearGradient>
+ <radialGradient id="bRed" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#ff9b8f"/><stop offset=".5" stop-color="#c0392b"/><stop offset="1" stop-color="#651c1c"/></radialGradient>
+ <radialGradient id="bGold" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#fff0b8"/><stop offset=".5" stop-color="#d6a84f"/><stop offset="1" stop-color="#7a5a1a"/></radialGradient>
+ <radialGradient id="bBlue" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#a6c9ff"/><stop offset=".5" stop-color="#3f7fd1"/><stop offset="1" stop-color="#1c3f78"/></radialGradient>
+ <linearGradient id="gRed" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bd443d"/><stop offset="1" stop-color="#7d2222"/></linearGradient>
+ <linearGradient id="gBlue" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4f8bd9"/><stop offset="1" stop-color="#2a5599"/></linearGradient>
+ <linearGradient id="gGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ebc56a"/><stop offset="1" stop-color="#b88a30"/></linearGradient>
+</defs>
+
+<!-- wall + floor -->
+<rect x="-1000" y="-600" width="2400" height="1105" fill="url(#rWall)"/>
+<rect x="-1000" y="-600" width="2400" height="1105" fill="url(#rBoards)"/>
+<rect x="-1000" y="505" width="2400" height="1000" fill="url(#rFloor)"/>
+<rect x="-1000" y="505" width="2400" height="1000" fill="url(#rPlanks)"/>
+<rect x="-1000" y="498" width="2400" height="12" fill="#24160f"/>
+
+<!-- carpet -->
+<path d="M90 548H310L392 700H8Z" fill="#8c2b2b" stroke="#d6a84f" stroke-width="4" stroke-linejoin="round"/>
+<path d="M104 560H296L368 688H32Z" fill="none" stroke="#d6a84f" stroke-opacity=".6" stroke-width="2" stroke-dasharray="6 5"/>
+<g fill="#d6a84f" opacity=".75"><polygon points="200,598 214,620 200,642 186,620"/><polygon points="150,606 160,620 150,634 140,620"/><polygon points="250,606 260,620 250,634 240,620"/></g>
+
+<!-- window -->
+<rect x="100" y="70" width="200" height="210" rx="4" fill="#5a3a26" stroke="#24160f" stroke-width="3"/>
+<g clip-path="url(#rGlass)">
+ <rect x="112" y="82" width="176" height="186" fill="url(#rSky)"/>
+ <g id="rStars"></g>
+ <g id="winFx"></g>
+ <path d="M112 215Q150 192 190 208Q240 190 288 210V268H112Z" fill="#7fa4b8"/>
+ <g id="rTrees1"></g>
+ <path d="M112 236Q170 222 220 236T288 230V268H112Z" fill="#cfe2ef"/>
+ <g><rect x="219" y="178" width="3" height="58" fill="#1b2a31"/><circle cx="220" cy="172" r="34" fill="url(#rWarm)" class="light"/><rect x="215" y="166" width="10" height="12" rx="2" fill="#ffd98a"/><polygon points="213,167 220,160 227,167" fill="#1b2a31"/></g>
+ <g id="rTrees2"></g>
+ <g id="rFlakes"></g>
+ <path d="M112 82H170L112 190Z" fill="#fff" opacity=".05"/>
+</g>
+<rect x="112" y="82" width="176" height="186" fill="none" stroke="#24160f" stroke-width="2"/>
+<path d="M200 82V268M112 175H288" stroke="#5a3a26" stroke-width="5"/>
+<rect x="92" y="278" width="216" height="12" rx="3" fill="#6b4a33"/>
+<path d="M98 278Q130 267 160 278Q200 265 240 278Q272 268 302 278Z" fill="#eef3f5"/>
+<path d="M92 64H128Q110 150 122 284H92Z" fill="#8c2b2b"/><path d="M104 66Q98 170 106 284" stroke="#6e1f1f" stroke-width="2" fill="none"/>
+<path d="M308 64H272Q290 150 278 284H308Z" fill="#8c2b2b"/><path d="M296 66Q302 170 294 284" stroke="#6e1f1f" stroke-width="2" fill="none"/>
+<line x1="84" y1="62" x2="316" y2="62" stroke="#d6a84f" stroke-width="4" stroke-linecap="round"/>
+<circle cx="84" cy="62" r="5" fill="#d6a84f"/><circle cx="316" cy="62" r="5" fill="#d6a84f"/>
+<g id="rStrandWin"></g>
+
+<!-- fireplace -->
+<rect x="22" y="302" width="156" height="206" fill="#6d6259"/>
+<rect x="22" y="302" width="156" height="206" fill="url(#rBrick)"/>
+<rect x="8" y="288" width="184" height="16" rx="3" fill="#6b4a33"/>
+<rect x="8" y="288" width="184" height="4" rx="2" fill="#8b6444"/>
+<g id="rStrandMantel"></g>
+<path d="M60 508V396Q60 366 100 366Q140 366 140 396V508Z" fill="#120a07"/>
+<circle cx="100" cy="470" r="62" fill="url(#rFire)" class="light"/>
+<rect x="68" y="494" width="64" height="13" rx="6" fill="#4a2f20" transform="rotate(-6 100 500)"/>
+<rect x="72" y="486" width="56" height="12" rx="6" fill="#5c3b28" transform="rotate(8 100 492)"/>
+<path class="flame" d="M100 504C78 496 80 472 92 458C94 474 102 470 100 450C116 466 126 488 112 504Z" fill="#f08a2c"/>
+<path class="flame" style="animation-delay:-.2s" d="M100 504C86 498 88 484 96 474C98 484 105 482 103 468C112 480 114 494 106 504Z" fill="#ffc45a"/>
+<path class="flame" style="animation-delay:-.35s" d="M100 504C93 500 94 492 99 487C100 492 104 491 103 484C107 491 108 498 104 504Z" fill="#fff2b8"/>
+<rect x="36" y="508" width="128" height="9" rx="2" fill="#4b4540"/>
+<use href="#rSock" x="34" y="304" fill="#c0392b"/><use href="#rSock" x="60" y="304" fill="#2f6b4f"/><use href="#rSock" x="150" y="304" fill="#c0392b"/>
+<ellipse cx="100" cy="548" rx="150" ry="30" fill="url(#rFire)" class="light" style="mix-blend-mode:screen"/>
+
+<!-- tree + presents -->
+<circle cx="318" cy="400" r="150" fill="url(#rWarm)" class="light" style="animation-duration:3.2s"/>
+<!-- tree -->
+<ellipse cx="326" cy="514" rx="100" ry="13" fill="url(#tShadow)"/>
+<ellipse cx="318" cy="506" rx="80" ry="13" fill="url(#skirtG)"/>
+<rect x="311" y="468" width="14" height="42" fill="url(#trunkG)"/>
+<g id="rTiers"></g>
+<g id="rBalls"></g>
+<g id="rTreeBulbs"></g>
+<circle cx="318" cy="258" r="28" fill="url(#rWarm)" class="light"/>
+<polygon id="rStar" fill="url(#starG)" stroke="#f4ecd8" stroke-width="1" stroke-linejoin="round"/>
+<!-- presents -->
+<g id="gift1" role="button" tabindex="0" aria-label="Open the first gift">
+ <rect x="250" y="470" width="50" height="46" fill="transparent"/>
+ <circle cx="276" cy="498" r="32" fill="url(#rWarm)" class="light"/>
+ <ellipse cx="278" cy="513" rx="28" ry="4" fill="#000" opacity=".35"/>
+ <rect x="256" y="486" width="36" height="26" fill="url(#gRed)"/>
+ <polygon points="256,486 262,480 298,480 292,486" fill="#e0675c"/>
+ <polygon points="292,486 298,480 298,506 292,512" fill="#6e1f1f"/>
+ <rect x="271" y="486" width="6" height="26" fill="url(#gGold)"/><rect x="256" y="496" width="36" height="5" fill="url(#gGold)"/>
+ <polygon points="271,486 277,486 283,480 277,480" fill="#f0cf7a"/>
+ <ellipse cx="271" cy="481" rx="6" ry="3.4" fill="#e2b85c" transform="rotate(-25 271 481)"/><ellipse cx="282" cy="481" rx="6" ry="3.4" fill="#e2b85c" transform="rotate(25 282 481)"/><circle cx="276.5" cy="482" r="2.4" fill="#b88a30"/>
+ <g stroke="#8c6a22" stroke-width=".7" fill="#e2b85c" stroke-linejoin="round"><path d="M277 482q-4 3-6 11l4-2 2 4q1-8 3-12zM277 482q4 3 7 10l-4-1-1 4q-2-8-5-12z"/><path d="M277 482C271 470 261 474 266 481Q271 485 277 482ZM277 482C283 470 293 474 288 481Q283 485 277 482Z"/><circle cx="277" cy="482" r="2.8"/></g>
+</g>
+<g id="gift2" role="button" tabindex="0" aria-label="Open the second gift">
+ <rect x="300" y="476" width="34" height="40" fill="transparent"/>
+ <circle cx="316" cy="502" r="26" fill="url(#rWarm)" class="light" style="animation-delay:-1s"/>
+ <ellipse cx="316" cy="513" rx="22" ry="3.5" fill="#000" opacity=".35"/>
+ <rect x="300" y="494" width="26" height="18" fill="url(#gBlue)"/>
+ <polygon points="300,494 306,488 332,488 326,494" fill="#7aa8e6"/>
+ <polygon points="326,494 332,488 332,506 326,512" fill="#1d3f75"/>
+ <rect x="311" y="494" width="5" height="18" fill="#f4ecd8"/><rect x="300" y="500" width="26" height="4" fill="#f4ecd8"/>
+ <polygon points="311,494 316,494 322,488 317,488" fill="#fff6e2"/>
+ <g stroke="#b9a77e" stroke-width=".7" fill="#f4ecd8" stroke-linejoin="round"><path d="M316 490q-4 3-6 11l4-2 2 4q1-8 3-12zM316 490q4 3 7 10l-4-1-1 4q-2-8-5-12z"/><path d="M316 490C310 478 300 482 305 489Q310 493 316 490ZM316 490C322 478 332 482 327 489Q322 493 316 490Z"/><circle cx="316" cy="490" r="2.8"/></g>
+</g>
+<g id="gift3" role="button" tabindex="0" aria-label="Start the firework show">
+ <rect x="334" y="470" width="48" height="46" fill="transparent"/>
+ <circle cx="357" cy="498" r="30" fill="url(#rWarm)" class="light" style="animation-delay:-2s"/>
+ <ellipse cx="358" cy="513" rx="30" ry="4" fill="#000" opacity=".35"/>
+ <rect x="336" y="484" width="36" height="28" fill="url(#gGold)"/>
+ <polygon points="336,484 342,478 378,478 372,484" fill="#f3d588"/>
+ <polygon points="372,484 378,478 378,506 372,512" fill="#8c6a22"/>
+ <rect x="351" y="484" width="6" height="28" fill="#c0392b"/><rect x="336" y="496" width="36" height="5" fill="#c0392b"/>
+ <polygon points="351,484 357,484 363,478 357,478" fill="#d9574a"/>
+ <ellipse cx="351" cy="479" rx="6" ry="3.4" fill="#c0392b" transform="rotate(-25 351 479)"/><ellipse cx="362" cy="479" rx="6" ry="3.4" fill="#c0392b" transform="rotate(25 362 479)"/><circle cx="356.5" cy="480" r="2.4" fill="#8c2b2b"/>
+ <g stroke="#7a141c" stroke-width=".7" fill="#d0392f" stroke-linejoin="round"><path d="M357 480q-4 3-6 11l4-2 2 4q1-8 3-12zM357 480q4 3 7 10l-4-1-1 4q-2-8-5-12z"/><path d="M357 480C351 468 341 472 346 479Q351 483 357 480ZM357 480C363 468 373 472 368 479Q363 483 357 480Z"/><circle cx="357" cy="480" r="2.8"/></g>
+</g>
+<g class="gtip" id="gtip1"><rect x="263" y="452" width="28" height="14" rx="6" fill="#12271f" stroke="#d6a84f" stroke-width=".9"/><path d="M273 466h8l-4 5.5z" fill="#d6a84f"/><text x="277" y="462.2" text-anchor="middle" font-family="Fraunces,Georgia,serif" font-size="8.5" font-weight="600" fill="#f4ecd8">Tap</text></g><g class="gtip" id="gtip2"><rect x="302" y="458" width="28" height="14" rx="6" fill="#12271f" stroke="#d6a84f" stroke-width=".9"/><path d="M312 472h8l-4 5.5z" fill="#d6a84f"/><text x="316" y="468.2" text-anchor="middle" font-family="Fraunces,Georgia,serif" font-size="8.5" font-weight="600" fill="#f4ecd8">Tap</text></g><g class="gtip" id="gtip3"><rect x="343" y="448" width="28" height="14" rx="6" fill="#12271f" stroke="#d6a84f" stroke-width=".9"/><path d="M353 462h8l-4 5.5z" fill="#d6a84f"/><text x="357" y="458.2" text-anchor="middle" font-family="Fraunces,Georgia,serif" font-size="8.5" font-weight="600" fill="#f4ecd8">Tap</text></g>
+
+<rect x="-1000" y="-600" width="2400" height="2000" fill="url(#rVig)" pointer-events="none"/>
+</svg>
+<div id="roomTint"></div>
+<button class="btn" id="roomBack">← Back outside</button>
+</div>
+
+
+<div id="bouquet" hidden aria-label="Christmas bouquet">
+  <div id="bqSnow"></div>
+  <canvas id="bqCv" role="img" aria-label="A 3D Christmas bouquet of red and white roses and poinsettias with pine, holly and a gold ribbon."></canvas>
+  <nav id="bqSw" aria-label="Flower colour"></nav>
+  <div id="bqMsg" hidden></div>
+  <button class="btn" id="bqBack">← Back</button>
+</div>
+
+
+<div id="wish" hidden aria-label="A Christmas wish letter">
+  <div id="wSnow"></div>
+  <div id="wStage">
+    <div class="e-back"></div>
+    <div id="letter">
+      <div class="stamp"><svg viewBox="0 0 24 30" width="22" height="28" aria-hidden="true"><polygon points="12,3 19,13 5,13" fill="#2f6b4f"/><polygon points="12,9 21,21 3,21" fill="#2a6249"/><rect x="10.5" y="21" width="3" height="4" fill="#6b4a33"/><circle cx="12" cy="3" r="1.6" fill="#d6a84f"/></svg></div>
+      <div class="head">Dear Kiwi,</div>
+      <div class="rule"><span>✦</span></div>
+      <textarea id="wishText" maxlength="1500" placeholder="Write your honest wish here… one honest paragraph, just for me." aria-label="Your wish"></textarea>
+      <div class="foot"><span>With love,</span><input id="wishName" maxlength="40" placeholder="your name" aria-label="Your name"></div>
+    </div>
+    <div class="e-front"></div>
+    <div class="e-flap"></div>
+    <div class="wax" aria-hidden="true">✦</div>
+  </div>
+  <div id="wBar">
+    <div id="wMsg" role="status"></div>
+    <button class="btn primary" id="wSeal" disabled>Seal my wish</button>
+    <p id="wNote">Seal Your Wish Honesty.</p>
+  </div>
+  <button class="btn" id="wBack">← Back</button>
+</div>
+
+
+<div id="show" hidden aria-label="Firework show">
+  <canvas id="fwBg"></canvas>
+  <canvas id="fwFx"></canvas>
+  <canvas id="fwFg"></canvas>
+  <svg id="fwMen" viewBox="0 0 200 120" aria-hidden="true">
+    <defs>
+      <radialGradient id="mSnow" cx=".35" cy=".3" r=".85"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#dbe6ee"/><stop offset="1" stop-color="#8ea6b8"/></radialGradient>
+      <radialGradient id="mShade" cx=".35" cy=".3" r=".95"><stop offset=".55" stop-color="#3c5a7d" stop-opacity="0"/><stop offset="1" stop-color="#3c5a7d" stop-opacity=".42"/></radialGradient>
+      <pattern id="mKnitR" width="3.6" height="3.6" patternUnits="userSpaceOnUse"><rect width="3.6" height="3.6" fill="#b3202d"/><path d="M0 .4l1.8 2.4 1.8-2.4" stroke="#ee7b82" stroke-width=".7" fill="none"/></pattern>
+      <pattern id="mKnitG" width="3.6" height="3.6" patternUnits="userSpaceOnUse"><rect width="3.6" height="3.6" fill="#2f6b4f"/><path d="M0 .4l1.8 2.4 1.8-2.4" stroke="#8fd1a6" stroke-width=".7" fill="none"/></pattern>
+      <linearGradient id="mMound" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eef6fa"/><stop offset="1" stop-color="#9db8cb"/></linearGradient>
+    </defs>
+    <ellipse cx="100" cy="106" rx="94" ry="10" fill="url(#mMound)"/>
+    <g class="pair">
+      <!-- girl (left, standing): Me -->
+      <ellipse cx="62" cy="104.5" rx="17" ry="3.2" fill="#1b3446" opacity=".4"/>
+      <circle cx="62" cy="89" r="15" fill="url(#mSnow)"/><circle cx="62" cy="89" r="15" fill="url(#mShade)"/>
+      <circle cx="62" cy="70" r="11" fill="url(#mSnow)"/><circle cx="62" cy="70" r="11" fill="url(#mShade)"/>
+      <circle cx="49.5" cy="102.6" r="2.4" fill="#e9f1f6"/><circle cx="75" cy="102.2" r="2" fill="#dfe9f0"/><circle cx="46" cy="103.4" r="1.4" fill="#d4e1ea"/>
+      <circle class="rim" cx="62" cy="89" r="15" pathLength="100" stroke-dasharray="26 74" transform="rotate(-70 62 89)"/><circle class="rim" cx="62" cy="70" r="11" pathLength="100" stroke-dasharray="26 74" transform="rotate(-70 62 70)"/>
+      <g class="head hL">
+        <circle cx="62" cy="52" r="8.5" fill="url(#mSnow)"/><circle cx="62" cy="52" r="8.5" fill="url(#mShade)"/><circle class="rim" cx="62" cy="52" r="8.5" pathLength="100" stroke-dasharray="26 74" transform="rotate(-70 62 52)"/>
+        <path d="M53.3 50.2Q53 36.8 62 36.8Q71 36.8 70.7 50.2Z" fill="#c0262d"/><path d="M58 38v11M62 37v12M66 38v11" stroke="#9c1b25" stroke-width=".7" opacity=".7"/>
+        <rect x="52.8" y="47.6" width="18.4" height="5.4" rx="2.4" fill="#f2ead9"/><path d="M55 48v4.6M58 48v4.6M61 48v4.6M64 48v4.6M67 48v4.6" stroke="#d8cdb6" stroke-width=".6"/>
+        <circle cx="62" cy="35.4" r="3.8" fill="#fff"/><circle cx="61" cy="34.5" r="1.4" fill="#e9eef2"/>
+        <path d="M69 44.5L75 41v7z" fill="#e2b85c"/><circle cx="69" cy="44.5" r="1.6" fill="#b88a30"/>
+      </g>
+      <path d="M50.5 60.2Q62 66.5 73.5 60.2L73.8 64Q62 70.6 50.2 64Z" fill="#c0262d"/><path d="M52 61.4Q62 66.8 72 61.4" stroke="#e8626a" stroke-width=".6" fill="none" opacity=".7"/>
+      <g class="tail tL"><path d="M66 64.6h6.2l.8 18-6.6.6z" fill="#c0262d"/><path d="M66.4 71h6M66.7 76.4h6" stroke="#f1dede" stroke-width="1.1"/><path d="M67 83.2v2.2M69 83.4v2.4M71.2 83.1v2.2" stroke="#c0262d" stroke-width="1" stroke-linecap="round"/></g>
+      <path d="M52 67Q44 63 38 55M44 62l-4-1M41 58l-1-4" stroke="#5a3d28" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+      <g transform="translate(36.3 52.2) rotate(-35) scale(1.12)"><path d="M-3.6 2.4Q-4.2 -5 0 -6.2Q4.2 -5 3.6 2.4Z" fill="url(#mKnitR)"/><ellipse cx="-4.4" cy="-.4" rx="1.7" ry="2.7" fill="url(#mKnitR)"/><rect x="-3.8" y="1.4" width="7.6" height="2.8" rx="1.2" fill="#f2ead9"/></g>
+      <!-- boy (right, leaning to her): You -->
+      <g class="you" transform="rotate(-9 138 104)"><g class="wob">
+        <ellipse cx="138" cy="104.5" rx="17" ry="3.2" fill="#1b3446" opacity=".4"/>
+        <circle cx="138" cy="89" r="15" fill="url(#mSnow)"/><circle cx="138" cy="89" r="15" fill="url(#mShade)"/>
+        <circle cx="138" cy="70" r="11" fill="url(#mSnow)"/><circle cx="138" cy="70" r="11" fill="url(#mShade)"/>
+        <circle cx="125.5" cy="102.4" r="2.2" fill="#e9f1f6"/><circle cx="151" cy="102.6" r="2.4" fill="#dfe9f0"/><circle cx="154.5" cy="103.4" r="1.4" fill="#d4e1ea"/>
+        <circle class="rim" cx="138" cy="89" r="15" pathLength="100" stroke-dasharray="26 74" transform="rotate(-70 138 89)"/><circle class="rim" cx="138" cy="70" r="11" pathLength="100" stroke-dasharray="26 74" transform="rotate(-70 138 70)"/>
+        <g class="head hR">
+          <circle cx="138" cy="52" r="8.5" fill="url(#mSnow)"/><circle cx="138" cy="52" r="8.5" fill="url(#mShade)"/><circle class="rim" cx="138" cy="52" r="8.5" pathLength="100" stroke-dasharray="26 74" transform="rotate(-70 138 52)"/>
+          <rect x="130.5" y="31.5" width="15" height="16" fill="#1b1b1b"/><ellipse cx="138" cy="31.5" rx="7.5" ry="2" fill="#2c2c2c"/><ellipse cx="138" cy="31" rx="6.4" ry="1.4" fill="#f3f8fb"/>
+          <rect x="130.5" y="42" width="15" height="3.6" fill="#c0262d"/><rect x="135.2" y="41.6" width="5.6" height="4.4" rx=".8" fill="none" stroke="#e2b85c" stroke-width=".8"/><ellipse cx="138" cy="47.4" rx="12" ry="2.8" fill="#141414"/>
+        </g>
+        <path d="M126.5 60.2Q138 66.5 149.5 60.2L149.8 64Q138 70.6 126.2 64Z" fill="#c0262d"/><path d="M128 61.4Q138 66.8 148 61.4" stroke="#e8626a" stroke-width=".6" fill="none" opacity=".7"/>
+        <g class="tail tR"><path d="M127 64.6h6.2l-.4 18-6.2.6z" fill="#c0262d"/><path d="M127.2 71h6M127 76.4h6" stroke="#f1dede" stroke-width="1.1"/><path d="M127.6 83.2v2.2M129.8 83.4v2.4M132 83.1v2.2" stroke="#c0262d" stroke-width="1" stroke-linecap="round"/></g>
+        <path d="M148 67Q156 63 162 55M156 62l4-1M159 58l1-4" stroke="#5a3d28" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+        <g transform="translate(163.7 52.2) rotate(35) scale(1.12)"><path d="M-3.6 2.4Q-4.2 -5 0 -6.2Q4.2 -5 3.6 2.4Z" fill="url(#mKnitG)"/><ellipse cx="4.4" cy="-.4" rx="1.7" ry="2.7" fill="url(#mKnitG)"/><rect x="-3.8" y="1.4" width="7.6" height="2.8" rx="1.2" fill="#f2ead9"/></g>
+      </g></g>
+      <!-- holding hands -->
+      <path d="M72 68Q86 69.5 99 73.6" stroke="#5a3d28" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+      <path class="you" d="M123.2 68Q112 69.5 104 73.6" stroke="#5a3d28" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+      <g transform="translate(99.3 74.2) rotate(90) scale(1.12)"><path d="M-3.6 2.4Q-4.2 -5 0 -6.2Q4.2 -5 3.6 2.4Z" fill="url(#mKnitR)"/><ellipse cx="-4.4" cy="-.4" rx="1.7" ry="2.7" fill="url(#mKnitR)"/><rect x="-3.8" y="1.4" width="7.6" height="2.8" rx="1.2" fill="#f2ead9"/></g>
+      <g class="you" transform="translate(104.9 74.4) rotate(-90) scale(1.12)"><path d="M-3.6 2.4Q-4.2 -5 0 -6.2Q4.2 -5 3.6 2.4Z" fill="url(#mKnitG)"/><ellipse cx="4.4" cy="-.4" rx="1.7" ry="2.7" fill="url(#mKnitG)"/><rect x="-3.8" y="1.4" width="7.6" height="2.8" rx="1.2" fill="#f2ead9"/></g>
+      <g class="you" transform="translate(102 68)"><path class="hrt" d="M0 2C-4.5-2-1.5-6.5 0-3.2C1.5-6.5 4.5-2 0 2Z" fill="#ee5d78"/></g>
+      <!-- labels -->
+      <g><rect x="49" y="6" width="26" height="14" rx="5" fill="#12271f" stroke="#d6a84f" stroke-width=".8"/><path d="M59.5 20h5L62 24.5z" fill="#d6a84f"/><text x="62" y="16" text-anchor="middle" font-family="Fraunces,Georgia,serif" font-size="9.5" font-weight="600" fill="#f4ecd8">Me</text></g>
+      <g><rect class="you" x="116.5" y="6" width="27" height="14" rx="5" fill="#12271f" stroke="#d6a84f" stroke-width=".8"/><path d="M127.5 20h5L130 24.5z" fill="#d6a84f"/><text x="130" y="16" text-anchor="middle" font-family="Fraunces,Georgia,serif" font-size="9.5" font-weight="600" fill="#f4ecd8">You</text></g>
+    </g>
+  </svg>
+  <div id="fwTint"></div>
+  <div id="fwNote">
+    <div class="fwCard">
+      <div class="fwTo">Dear Mac,</div>
+      <div class="fwRule">✦</div>
+      <!-- ✏️✏️ PASTE YOUR PARAGRAPH between <p> and </p> ✏️✏️ -->
+      <p>Meraaa Liebeehh 🫠😗❤️
+
+It's our first Christmas and New Year together! 🎄✨ I'm so proud and happy to have you in my life. I hope you wrote an honest paragraph and made an honest wish, one that I can't see, but I truly hope every little wish of yours comes true. 🥹💗
+
+Even though we argue a lot, I hope the universe never separates us. May it always find a way to keep our souls together, no matter what. ♾️❤️
+
+I made this little thingy days ago, and honestly, it was one of my toughest projects. I hope you liked it! Maybe next time, it'll be a real bouquet of flowers and a real firework show? 🥹💐🎆
+
+I hope that, just like the fireworks lighting up the sky, our future shines with endless sparkles, beautiful moments, and happiness. May this year bring you nothing but good things, good people, new and better friends, and all the happiness your heart deserves. ✨
+
+I hope all your wishes come true. I have a million things left to say, but unfortunately, I have limited space here. 😭😭
+
+Will my whole heart always be poured into you. ❤️🫂"</p>
+      <div class="fwFrom">With love, Kiwi</div>
+    </div>
+    <div id="fwPost" role="button" tabindex="0" aria-label="Open the letter">
+      <span class="fwTap">Tap</span>
+      <svg id="fwSnowman" viewBox="0 0 140 170">
+      <ellipse cx="60" cy="140" rx="38" ry="30" fill="var(--snow)"/>
+      <circle cx="60" cy="92" r="27" fill="var(--snow)"/>
+      <circle cx="60" cy="48" r="19" fill="var(--snow)"/>
+      <line x1="30" y1="95" x2="4" y2="80" stroke="var(--brown)" stroke-width="3" stroke-linecap="round"/>
+      <path d="M38 55 Q60 70 82 55 L82 64 Q60 80 38 64 Z" fill="var(--wax)"/>
+      <rect x="70" y="56" width="10" height="16" fill="var(--wax-dark)"/>
+      <circle cx="53" cy="44" r="2.2" fill="#2b2420"/>
+      <circle cx="67" cy="44" r="2.2" fill="#2b2420"/>
+      <polygon points="60,48 76,52 60,56" fill="#e07b33"/>
+      <circle cx="60" cy="82" r="2.4" fill="#2b2420"/>
+      <circle cx="60" cy="96" r="2.4" fill="#2b2420"/>
+      <circle cx="60" cy="110" r="2.4" fill="#2b2420"/>
+      <path d="M42 38 Q42 17 60 17 Q78 17 78 38 Z" fill="var(--wax)"/>
+      <rect x="40" y="34" width="40" height="8" rx="4" fill="var(--wax-dark)"/>
+      <circle cx="60" cy="14" r="6" fill="var(--snow)"/>
+    
+      <g class="fwArm"><line x1="82" y1="88" x2="116" y2="54" stroke="var(--brown)" stroke-width="4" stroke-linecap="round"/>
+      <g transform="rotate(-8 118 44)"><rect x="100" y="33" width="36" height="24" rx="2" fill="#f7f0de" stroke="#b3202d" stroke-width="2"/><path d="M101 35l17 12 17-12" fill="none" stroke="#b9a77e" stroke-width="1.5"/><circle cx="118" cy="47" r="4.5" fill="#b3202d"/></g></g></svg>
+    </div>
+  </div>
+  <button class="btn" id="fwBack">← Back</button>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+let inRoom = false, scene = null;
+const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const rand = (a, b) => a + Math.random() * (b - a);
+const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+const EASE_IOS = "cubic-bezier(.2,0,0,1)", EASE_ENTER = "cubic-bezier(0,0,.2,1)", EASE_EXIT = "cubic-bezier(.4,0,1,1)";
+const CARTOON_POP = "cubic-bezier(.34,1.56,.64,1)"; // overshoots past 100% then settles, like a comic "boing"
+const WHATSAPP_NUMBER = "917736030458";
+function waLink(text){ return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`; }
+
+function animateIfAllowed(el, keyframes, opts = {}) {
+  if (!el) return null;
+  if (reduceMotion || !el.animate) {
+    const last = keyframes[keyframes.length - 1];
+    Object.assign(el.style, last);
+    return null;
+  }
+  el.getAnimations().forEach(a => a.cancel());
+  el.style.willChange = "transform, opacity";
+  const anim = el.animate(keyframes, { duration: opts.duration ?? 220, easing: opts.easing ?? EASE_IOS, fill: opts.fill ?? "both" });
+  anim.addEventListener("finish", () => { el.style.willChange = ""; }, { once: true });
+  return anim;
+}
+function center(r) { return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }
+
+/* ===== Landscape: layered snowy hills drawn on canvas (pure functions, ctx is pre-translated by margin) ===== */
+const Landscape = (function(){
+  const M = 40, K = 24;                       // extra margin around each layer so parallax never shows edges
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  function rng(seed){ return function(){ seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+  const PROFILE = {                           // fixed shapes, so the scene is the same on every resize
+    far:  { b: .505, a: [.012, .007, .004], k: [3.3, 7.9, 15], p: [1.2, .4, 2.6] },
+    mid:  { b: .565, a: [.020, .010, .004], k: [2.5, 5.7, 12], p: [3.0, 1.1, .2] },
+    near: { b: .625, a: [.022, .011, .005], k: [2.0, 4.6, 10], p: [.3, 2.4, 5.0] }
+  };
+  const PEAKS = [{c:.10,h:.075,w:.20},{c:.33,h:.050,w:.16},{c:.58,h:.095,w:.24},{c:.82,h:.060,w:.18},{c:1,h:.08,w:.20}];
+  function ridge(name, u, H){
+    if (name === "mountains"){
+      let m = 0;
+      for (const p of PEAKS){ const d = 1 - Math.abs(u - p.c) / p.w; if (d > 0) m = Math.max(m, p.h * Math.pow(d, 1.15)); }
+      return H * (.45 - m + .004 * Math.sin(u * 60) + .003 * Math.sin(u * 23 + 1));
+    }
+    const r = PROFILE[name]; let y = r.b;
+    for (let i = 0; i < 3; i++) y += r.a[i] * Math.sin(u * r.k[i] + r.p[i]);
+    return y * H;
+  }
+  function pathHill(ctx, name, W, H){
+    ctx.beginPath(); ctx.moveTo(-M, H + K + 4);
+    for (let x = -M; x <= W + M; x += 4) ctx.lineTo(x, ridge(name, x / W, H));
+    ctx.lineTo(W + M, H + K + 4); ctx.closePath();
+  }
+  function minRidge(name, W, H){ let m = 1e9; for (let x = 0; x <= W; x += 8) m = Math.min(m, ridge(name, x / W, H)); return m; }
+
+  // a hill: shaded fill (light at the crest, darker lower down), moonlight from the right, glowing crest line
+  function fillHill(ctx, name, W, H, stops, botFrac, litAlpha){
+    const top = minRidge(name, W, H) - 4, bot = H * botFrac;
+    const g = ctx.createLinearGradient(0, top, 0, bot);
+    stops.forEach(([o, c]) => g.addColorStop(o, c));
+    pathHill(ctx, name, W, H); ctx.fillStyle = g; ctx.fill();
+    ctx.save(); pathHill(ctx, name, W, H); ctx.clip();
+    const lg = ctx.createLinearGradient(-M, 0, W + M, 0);
+    lg.addColorStop(0, "rgba(4,16,34,.26)"); lg.addColorStop(.55, "rgba(0,0,0,0)"); lg.addColorStop(1, `rgba(225,242,255,${litAlpha})`);
+    ctx.fillStyle = lg; ctx.fillRect(-M, top, W + 2 * M, H + K - top + 4);
+    ctx.restore();
+    const rg = ctx.createLinearGradient(-M, 0, W + M, 0);
+    rg.addColorStop(0, "rgba(205,232,250,.22)"); rg.addColorStop(1, "rgba(235,248,255,.8)");
+    ctx.beginPath();
+    for (let x = -M; x <= W + M; x += 4){ const y = ridge(name, x / W, H); x === -M ? ctx.moveTo(x, y) : ctx.lineTo(x, y); }
+    ctx.strokeStyle = rg; ctx.lineWidth = 1.5; ctx.stroke();
+  }
+
+  function pine(ctx, x, base, h, fill, hi){
+    const hw = h * .30;
+    ctx.fillStyle = fill; ctx.beginPath();
+    for (let i = 0; i < 3; i++){ const ay = base - h + i * h * .27, by = ay + h * .45, w = hw * (.55 + i * .3);
+      ctx.moveTo(x, ay); ctx.lineTo(x + w, by); ctx.lineTo(x - w, by); ctx.closePath(); }
+    ctx.fill();
+    if (hi){ ctx.fillStyle = hi; ctx.beginPath();
+      for (let i = 0; i < 3; i++){ const ay = base - h + i * h * .27, by = ay + h * .45, w = hw * (.55 + i * .3);
+        ctx.moveTo(x, ay); ctx.lineTo(x + w, by); ctx.lineTo(x + w * .5, by); ctx.closePath(); }
+      ctx.fill(); }
+  }
+  function forest(ctx, W, H, name, seed, hMin, hMax, sp, fill, hi, skip){
+    const r = rng(seed);
+    for (let x = -M; x < W + M; x += sp * (.6 + r() * .8)){
+      const u = x / W, dens = .5 + .5 * Math.sin(u * 9 + seed), q = r(), q2 = r();
+      if (dens < .22 || (skip && skip(x))) continue;
+      const h = H * (hMin + (hMax - hMin) * q * (.5 + dens * .6) + (q2 * 0));
+      pine(ctx, x, ridge(name, u, H) + h * .08, h, fill, hi);
+    }
+  }
+  function pool(ctx, x, y, rx, rgb, a, ry){            // soft pool of warm light lying on the snow
+    ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.translate(x, y); ctx.scale(1, ry || .22);
+    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, rx);
+    g.addColorStop(0, `rgba(${rgb},${a})`); g.addColorStop(1, `rgba(${rgb},0)`);
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, rx, 0, 6.2832); ctx.fill(); ctx.restore();
+  }
+
+  /* ---- the winding path that goes over the near hill; lamps and footprints follow it ---- */
+  function pathPts(W, H){
+    const P = [[.5 * W, 1.04 * H], [.72 * W, .88 * H], [.36 * W, .76 * H], [.5 * W, ridge("near", .5, H) + 4]];
+    const pts = [];
+    for (let i = 0; i <= 240; i++){ const t = i / 240, m = 1 - t;
+      pts.push({ t, x: m*m*m*P[0][0] + 3*m*m*t*P[1][0] + 3*m*t*t*P[2][0] + t*t*t*P[3][0],
+                    y: m*m*m*P[0][1] + 3*m*m*t*P[1][1] + 3*m*t*t*P[2][1] + t*t*t*P[3][1] }); }
+    return pts;
+  }
+  const scaleAt = (y, H) => clamp((y / H - .5) / .46, .08, 1.1);   // perspective: smaller as it nears the horizon
+
+  function layout(W, H){
+    const midY = u => ridge("mid", u, H);
+    const tree = { w: clamp(Math.min(W * .22, H * .2), 58, 150), cx: W * .74 };
+    tree.h = tree.w * 230 / 170; tree.base = midY(.74) + tree.w * .02;
+    const cabin = { w: clamp(Math.min(W * .21, H * .17), 70, 170), cx: W * .19 };
+    cabin.h = cabin.w * .75; cabin.base = midY(.19) + cabin.w * .03;
+    const PW = Math.min(W, H * .56), pts = pathPts(W, H), lamps = [];
+    [.748, .718, .692, .672, .656].forEach((yf, i) => {
+      let best = pts[0]; pts.forEach(p => { if (Math.abs(p.y / H - yf) < Math.abs(best.y / H - yf)) best = p; });
+      const s = scaleAt(best.y, H), side = i % 2 ? 1 : -1;
+      lamps.push({ x: best.x + side * s * PW * .27 * 1.25, y: best.y, k: s * .95 });
+    });
+    return { W, H, tree, cabin, lamps };
+  }
+
+  function drawPath(ctx, W, H, L){
+    const PW = Math.min(W, H * .56), pts = pathPts(W, H);
+    const ribbon = k => { ctx.beginPath();
+      pts.forEach((p, i) => { const hw = scaleAt(p.y, H) * PW * .27 * k; i ? ctx.lineTo(p.x - hw, p.y) : ctx.moveTo(p.x - hw, p.y); });
+      for (let i = pts.length - 1; i >= 0; i--){ const p = pts[i], hw = scaleAt(p.y, H) * PW * .27 * k; ctx.lineTo(p.x + hw, p.y); }
+      ctx.closePath(); };
+    ctx.save(); ctx.shadowColor = "rgba(60,90,125,.6)"; ctx.shadowBlur = 10; ctx.fillStyle = "rgba(104,134,164,.6)"; ribbon(1); ctx.fill(); ctx.restore();
+    ctx.fillStyle = "rgba(160,186,208,.6)"; ribbon(.76); ctx.fill();
+    // warm light from each street lamp
+    L.lamps.forEach(l => pool(ctx, l.x, l.y + 2, 170 * l.k, "255,170,80", .55));
+    // footprints: left, right, left... smaller with distance
+    let side = 1;
+    for (let i = 12; i < pts.length - 6; i += 8){
+      const p = pts[i], s = scaleAt(p.y, H), rx = Math.max(1.2, s * PW * .011), fx = p.x + side * s * PW * .04; side = -side;
+      ctx.fillStyle = "rgba(48,78,112,.5)"; ctx.beginPath(); ctx.ellipse(fx, p.y, rx, rx * 1.35, 0, 0, 6.2832); ctx.fill();
+      ctx.fillStyle = "rgba(170,194,214,.95)"; ctx.beginPath(); ctx.ellipse(fx + rx * .3, p.y + rx * .4, rx * .8, rx * 1.1, 0, 0, 6.2832); ctx.fill();
+    }
+  }
+
+  function dune(ctx, W, H, yb, amp, ph){
+    const f = x => H * yb + amp * H * Math.sin(x / W * 5.2 + ph) + amp * H * .5 * Math.sin(x / W * 11 + ph * 2);
+    const top = H * (yb - amp * 1.6);
+    ctx.save();
+    ctx.shadowColor = "rgba(22,52,92,.4)"; ctx.shadowBlur = 16; ctx.shadowOffsetY = -3;
+    const g = ctx.createLinearGradient(0, top, 0, H + K);
+    g.addColorStop(0, "#e9f4fa"); g.addColorStop(.1, "#cfe2ef"); g.addColorStop(.42, "#9db9cf"); g.addColorStop(1, "#6a8ca7");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(-M, H + K + 4);
+    for (let x = -M; x <= W + M; x += 4) ctx.lineTo(x, f(x));
+    ctx.lineTo(W + M, H + K + 4); ctx.closePath(); ctx.fill(); ctx.restore();
+    const rg = ctx.createLinearGradient(-M, 0, W + M, 0);
+    rg.addColorStop(0, "rgba(215,238,252,.3)"); rg.addColorStop(1, "rgba(240,250,255,.85)");
+    ctx.beginPath(); for (let x = -M; x <= W + M; x += 4) x === -M ? ctx.moveTo(x, f(x)) : ctx.lineTo(x, f(x));
+    ctx.strokeStyle = rg; ctx.lineWidth = 1.8; ctx.stroke();
+  }
+
+  function drawMountains(ctx, W, H){
+    fillHill(ctx, "mountains", W, H, [[0, "#9cc0d2"], [.5, "#5f8ca0"], [1, "#35606f"]], .52, .16);
+  }
+  function drawFar(ctx, W, H){
+    fillHill(ctx, "far", W, H, [[0, "#7fa4b8"], [1, "#35596c"]], .6, .14);
+    forest(ctx, W, H, "far", 11, .016, .034, H * .012, "#244a56", "rgba(160,198,216,.22)");
+  }
+  function drawMid(ctx, W, H, L){
+    fillHill(ctx, "mid", W, H, [[0, "#9dbccd"], [1, "#44677e"]], .67, .18);
+    forest(ctx, W, H, "mid", 23, .034, .066, H * .017, "#112c34", "rgba(170,205,225,.3)",
+      x => Math.abs(x - L.cabin.cx) < L.cabin.w * .75 || Math.abs(x - L.tree.cx) < L.tree.w * .62);
+    ctx.save(); pathHill(ctx, "mid", W, H); ctx.clip();
+    pool(ctx, L.cabin.cx, L.cabin.base + 3, L.cabin.w * .85, "255,176,84", .32);
+    pool(ctx, L.tree.cx, L.tree.base + 3, L.tree.w * .95, "255,214,130", .34);
+    ctx.restore();
+  }
+  function drawTerrain(ctx, W, H, L){
+    fillHill(ctx, "near", W, H, [[0, "#c6dcea"], [.5, "#9bb8cd"], [1, "#6d8fa9"]], .78, .2);
+    ctx.save(); pathHill(ctx, "near", W, H); ctx.clip(); drawPath(ctx, W, H, L); ctx.restore();
+    // dark framing pines on the crest of the near hill
+    pine(ctx, W * .045, ridge("near", .045, H) + 6, H * .17, "#0d242b", "rgba(150,190,215,.22)");
+    pine(ctx, W * .1, ridge("near", .1, H) + 6, H * .11, "#0d242b", "rgba(150,190,215,.22)");
+    pine(ctx, W * .955, ridge("near", .955, H) + 6, H * .14, "#0d242b", "rgba(150,190,215,.22)");
+    // foreground dunes (the nearest, brightest snow)
+    dune(ctx, W, H, .775, .02, 0); dune(ctx, W, H, .845, .016, 1.7); dune(ctx, W, H, .925, .018, 3.1);
+    // fine snow grain
+    const r = rng(77);
+    for (let i = 0; i < 900; i++){
+      const x = r() * W, y = H * (.6 + r() * .4), light = r() > .45;
+      ctx.fillStyle = light ? "rgba(255,255,255,.10)" : "rgba(40,80,125,.08)";
+      ctx.fillRect(x, y, 1 + r() * 1.3, 1 + r() * .8);
+    }
+  }
+  return { M, K, ridge, layout, drawMountains, drawFar, drawMid, drawTerrain };
+})();
+
+
+/* ---- build the layers, then place the cabin, the far tree and the street lamps on them ---- */
+let lsW = 0, lsH = 0;
+function buildLandscape(){
+  const sc = $("#scene"), W = sc.clientWidth, H = sc.clientHeight;
+  if (Math.abs(W - lsW) < 2 && Math.abs(H - lsH) < 2) return;
+  lsW = W; lsH = H;
+  const M = Landscape.M, K = Landscape.K, L = Landscape.layout(W, H), dpr = Math.min(window.devicePixelRatio || 1, 2);
+  [["#lyMountains", Landscape.drawMountains], ["#lyFar", Landscape.drawFar], ["#lyMid", Landscape.drawMid], ["#lyTerrain", Landscape.drawTerrain]].forEach(([sel, draw]) => {
+    const cv = $(sel + " > canvas"); cv.width = Math.round((W + 2 * M) * dpr); cv.height = Math.round((H + 2 * K) * dpr);
+    const c = cv.getContext("2d"); c.setTransform(dpr, 0, 0, dpr, M * dpr, K * dpr); c.clearRect(-M, -K, W + 2 * M, H + 2 * K);
+    draw(c, W, H, L);
+  });
+  const put = (el, x, y, w, h) => { el.style.left = (x + M) + "px"; el.style.top = (y + K) + "px"; el.style.width = w + "px"; el.style.height = h + "px"; };
+  put($(".tree"), L.tree.cx - L.tree.w / 2, L.tree.base - L.tree.h, L.tree.w, L.tree.h);
+  const tt = $("#treeTip"); tt.style.left = (L.tree.cx + M) + "px"; tt.style.top = (L.tree.base - L.tree.h + K - 6) + "px";
+  const gsz = L.tree.w * 3.4;
+  put($("#treeGlow"), L.tree.cx - gsz / 2, L.tree.base - L.tree.h * .52 - gsz / 2, gsz, gsz);
+  put($(".cabin"), L.cabin.cx - L.cabin.w / 2, L.cabin.base - L.cabin.h, L.cabin.w, L.cabin.h);
+  const box = $("#lamps"); box.innerHTML = "";
+  L.lamps.forEach((l, i) => {
+    const w = 40 * l.k, h = 120 * l.k, d = document.createElement("div");
+    d.className = "lamp";
+    d.style.cssText = `left:${l.x - w / 2 + M}px;top:${l.y - h + K}px;width:${w}px;height:${h}px`;
+    d.innerHTML = `<svg viewBox="0 0 40 120"><use href="#lampSym"/></svg>` +
+      `<div class="glow" style="width:${300 * l.k}px;height:${300 * l.k}px;left:${w / 2 - 150 * l.k}px;top:${24 * l.k - 150 * l.k}px;animation-delay:${-i * 1.1}s"></div>`;
+    box.appendChild(d);
+  });
+}
+buildLandscape();
+let lsTimer = 0;
+window.addEventListener("resize", () => { clearTimeout(lsTimer); lsTimer = setTimeout(buildLandscape, 160); });
+
+/* ---- subtle parallax: near layers move more than far ones (mouse, finger drag, or phone tilt) ---- */
+const cam = { x: 0, y: 0, tx: 0, ty: 0 };
+let camRaf = 0;
+const camLayers = [["#lyMountains", 3], ["#lyFar", 5], ["#lyMist1", 7], ["#lyMid", 9], ["#lyMist2", 12], ["#lyTerrain", 16]].map(([sel, amp]) => ({ el: $(sel), amp }));
+const CAM_CAST = 26, castEls = [$("#mainCast"), $("#giftCast")];
+function applyCam(){
+  camLayers.forEach(l => { l.el.style.transform = `translate3d(${(-cam.x * l.amp).toFixed(2)}px,${(-cam.y * l.amp * .35).toFixed(2)}px,0)`; });
+  castEls.forEach(c => { c.style.translate = `${(-cam.x * CAM_CAST).toFixed(2)}px ${(-cam.y * CAM_CAST * .35).toFixed(2)}px`; });
+}
+function camLoop(){
+  cam.x += (cam.tx - cam.x) * .08; cam.y += (cam.ty - cam.y) * .08;
+  applyCam();
+  camRaf = (Math.abs(cam.tx - cam.x) > .001 || Math.abs(cam.ty - cam.y) > .001) ? requestAnimationFrame(camLoop) : 0;
+}
+function setCam(tx, ty){
+  cam.tx = Math.max(-1, Math.min(1, tx)); cam.ty = Math.max(-1, Math.min(1, ty));
+  if (!camRaf) camRaf = requestAnimationFrame(camLoop);
+}
+if (!reduceMotion) {
+  window.addEventListener("pointermove", e => setCam((e.clientX / innerWidth - .5) * 2, (e.clientY / innerHeight - .5) * 2));
+  window.addEventListener("deviceorientation", e => {
+    if (e.gamma == null || e.beta == null) return;
+    const tx = e.gamma / 20, ty = (e.beta - 50) / 25;
+    if (Math.abs(tx - cam.tx) > .03 || Math.abs(ty - cam.ty) > .03) setCam(tx, ty);
+  });
+}
+
+/* ---- snowfall with depth (far = tiny and sharp, near = big and blurry) + glittering snow ---- */
+(function depthSnow(){
+  const cv = $("#snowfall"), c = cv.getContext("2d");
+  let W = 0, H = 0, flakes = [], glints = [];
+  const LV = 6, sprites = [];
+  for (let i = 0; i < LV; i++){
+    const z = (i + .5) / LV, r = .7 + z * 4.8, b = .5 + z * z * 7, s = Math.ceil((r + b) * 2);
+    const o = document.createElement("canvas"); o.width = o.height = s;
+    const g = o.getContext("2d"), gr = g.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
+    gr.addColorStop(0, "rgba(255,255,255,.95)"); gr.addColorStop(Math.min(.95, r / (r + b)), "rgba(255,255,255,.8)"); gr.addColorStop(1, "rgba(255,255,255,0)");
+    g.fillStyle = gr; g.fillRect(0, 0, s, s); sprites.push(o);
+  }
+  const glint = document.createElement("canvas"); glint.width = glint.height = 16;
+  { const g = glint.getContext("2d"), gr = g.createRadialGradient(8, 8, 0, 8, 8, 8);
+    gr.addColorStop(0, "rgba(255,255,255,1)"); gr.addColorStop(.25, "rgba(220,240,255,.7)"); gr.addColorStop(1, "rgba(220,240,255,0)");
+    g.fillStyle = gr; g.fillRect(0, 0, 16, 16); g.fillStyle = "rgba(255,255,255,.9)"; g.fillRect(7.4, 1, 1.2, 14); g.fillRect(1, 7.4, 14, 1.2); }
+  function seed(){
+    const n = Math.round(Math.min(150, Math.max(60, W * H / 5200))) * (reduceMotion ? .4 : 1);
+    flakes = Array.from({ length: Math.round(n) }, () => { const z = Math.pow(Math.random(), 1.5);
+      return { x: Math.random() * W, y: Math.random() * H, lv: Math.min(LV - 1, Math.floor(z * LV)), v: (16 + z * 64) * (H / 700),
+               sw: .6 + Math.random() * 1.4, ph: Math.random() * 6.28, amp: 6 + z * 20, a: .35 + z * .45 }; });
+    glints = Array.from({ length: Math.round(Math.min(90, W * H / 6500)) }, () => ({ x: Math.random() * W,
+      y: H * (.52 + Math.pow(Math.random(), .8) * .3), sz: .5 + Math.random() * .9, sp: .8 + Math.random() * 1.8, ph: Math.random() * 6.28 }));
+  }
+  function resize(){ W = cv.width = innerWidth; H = cv.height = innerHeight; seed(); if (reduceMotion) frame(performance.now(), true); }
+  let last = performance.now();
+  function frame(now, once){
+    if (inRoom && !once){ last = now; if (!reduceMotion) requestAnimationFrame(frame); return; }
+    const dt = Math.min(.05, (now - last) / 1000), t = now / 1000; last = now;
+    c.clearRect(0, 0, W, H);
+    for (const f of flakes){
+      if (!once){
+        f.y += f.v * dt; f.x += (10 + Math.sin(t * f.sw + f.ph) * f.amp) * dt;
+        if (f.y > H + 20){ f.y = -20; f.x = Math.random() * W; }
+        if (f.x > W + 20) f.x = -20;
+      }
+      const s = sprites[f.lv]; c.globalAlpha = f.a; c.drawImage(s, f.x - s.width / 2, f.y - s.height / 2);
+    }
+    const px = -cam.x * 14, py = -cam.y * 5;
+    for (const g of glints){
+      const a = once ? .6 : Math.pow(Math.max(0, Math.sin(t * g.sp + g.ph)), 10);
+      if (a < .04) continue;
+      const s = 16 * g.sz; c.globalAlpha = a; c.drawImage(glint, g.x + px - s / 2, g.y + py - s / 2, s, s);
+    }
+    c.globalAlpha = 1;
+    if (!once && !reduceMotion) requestAnimationFrame(frame);
+  }
+  window.addEventListener("resize", resize);
+  resize();
+  if (!reduceMotion) requestAnimationFrame(frame);
+})();
+
+
+/* ---- shared background: stars + snow + shooting star ---- */
+(function stars(){
+  const box = $("#stars");
+  for (let i = 0; i < 90; i++) {
+    const s = document.createElement("div");
+    s.className = "star";
+    s.style.left = Math.random() * 100 + "vw";
+    s.style.top = Math.random() * 44 + "vh";
+    s.style.animationDelay = (Math.random() * -3) + "s";
+    box.appendChild(s);
+  }
+})();
+(function shootLoop(){
+  const el = $("#shoot");
+  function go(){
+    el.style.top = (5 + Math.random() * 25) + "%";
+    el.classList.remove("go"); void el.offsetWidth; el.classList.add("go");
+    setTimeout(go, 9000 + Math.random() * 8000);
+  }
+  setTimeout(go, 3000);
+})();
+
+/* ---- Sound effects intentionally disabled: only the music track is used. ---- */
+function playSfx(){ /* no sound effects */ }
+const Boom = { unlock(){}, play(){}, whistle(){}, crackle(){} };
+
+/* ---- background music: tap the music icon to play/pause with a gentle fade. ---- */
+const bgm = $("#bgm"), musicBtn = $("#musicBtn");
+const MUSIC_VOLUME = 0.65, FADE_MS = 1600;
+let fadeRaf = 0;
+function setMusicUI(on){
+  musicBtn.classList.toggle("on", on);
+  musicBtn.setAttribute("aria-label", on ? "Pause music" : "Play music");
+  musicBtn.setAttribute("aria-pressed", String(on));
+}
+function fadeMusic(from, to, then){
+  cancelAnimationFrame(fadeRaf);
+  const started = performance.now();
+  bgm.volume = from;
+  (function tick(now){
+    const progress = Math.min((now - started) / FADE_MS, 1);
+    bgm.volume = from + (to - from) * progress;
+    if (progress < 1) fadeRaf = requestAnimationFrame(tick);
+    else if (then) then();
+  })(started);
+}
+async function playMusic(){
+  try {
+    await bgm.play();
+    setMusicUI(true);
+    fadeMusic(bgm.volume, MUSIC_VOLUME);
+  } catch (e) { setMusicUI(false); }
+}
+function pauseMusic(){
+  if (bgm.paused) { setMusicUI(false); return; }
+  fadeMusic(bgm.volume, 0, () => { bgm.pause(); setMusicUI(false); });
+}
+setMusicUI(false);
+musicBtn.onclick = () => {
+  if (bgm.paused) playMusic();
+  else pauseMusic();
+};
+
+/* ---- generic wiggle, reused for every snowman copy ---- */
+function wiggleEl(el){
+  animateIfAllowed(el, [
+    { transform: "rotate(0deg)" }, { transform: "rotate(-6deg)" },
+    { transform: "rotate(5deg)" }, { transform: "rotate(-3deg)" }, { transform: "rotate(0deg)" }
+  ], { duration: 550, easing: "ease-in-out" });
+}
+function wiggleSnowman(){ wiggleEl($(".snowman")); }
+
+function shakeTree(){
+  playSfx("tree.mp3", 0.9);
+  animateIfAllowed($(".tree"), [
+    { transform: "rotate(0deg)" }, { transform: "rotate(-3deg)" },
+    { transform: "rotate(2.5deg)" }, { transform: "rotate(-1.5deg)" }, { transform: "rotate(0deg)" }
+  ], { duration: 500, easing: "ease-in-out" });
+  spawnTreeSnow();
+  shedTreeSnowcaps();
+}
+function spawnTreeSnow(){
+  const rect = $(".tree").getBoundingClientRect();
+  for (let i = 0; i < 10; i++) {
+    const p = document.createElement("div");
+    p.className = "tree-snow";
+    p.style.left = (rect.left + rect.width * (0.15 + Math.random() * 0.7)) + "px";
+    p.style.top = (rect.top + rect.height * (0.15 + Math.random() * 0.5)) + "px";
+    p.style.setProperty("--fall", (rect.height * (.25 + Math.random() * .35)) + "px");
+    p.style.animationDuration = (700 + Math.random() * 500) + "ms";
+    document.body.appendChild(p);
+    p.addEventListener("animationend", () => p.remove());
+  }
+}
+let snowRegainTimer = null;
+function shedTreeSnowcaps(){
+  const caps = $("#treeSnow");
+  clearTimeout(snowRegainTimer);
+  caps.style.transition = "opacity 250ms ease-out";
+  caps.style.opacity = "0";
+  snowRegainTimer = setTimeout(() => {
+    caps.style.transition = "opacity 2s ease-out";
+    caps.style.opacity = "1";
+  }, 9000);
+}
+function makeTappable(el, handler){
+  el.addEventListener("click", handler);
+  el.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); handler(); } });
+}
+makeTappable($(".tree"), shakeTree);
+
+/* ---- snowman interaction ---- */
+function onSnowmanTap(){
+  playSfx("snow.mp3", 0.9);
+  wiggleSnowman();
+}
+$(".snowman").onclick = onSnowmanTap;
+$(".snowman").addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onSnowmanTap(); } });
+
+/* =========================================================
+   TASK SCENE: the gifts were removed for now, so nothing opens it yet.
+   When new gifts are added, call switchToGiftScene() to bring up the task card.
+   ========================================================= */
+function switchToGiftScene(){
+  // pause the fireworks and fade out the main cast + bubble
+  fireworksPaused = true;
+  $("#mainCast").classList.add("fading");
+  $("#stage").classList.add("fading");
+
+  setTimeout(() => {
+    $("#mainCast").hidden = true;
+    $("#stage").hidden = true;
+    buildGiftCast();
+    $("#giftCast").hidden = false;
+    $("#taskStage").hidden = false;
+    requestAnimationFrame(() => $("#taskCard").classList.add("show"));
+  }, reduceMotion ? 0 : 420);
+}
+
+function buildGiftCast(){
+  const cast = $("#giftCast");
+  if (cast.childElementCount) return; // build once
+  const positions = [6, 24, 44, 64, 84];
+  positions.forEach((leftPct, i) => {
+    const size = 70 + (i % 2 ? 20 : 0);
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", "0 0 120 170");
+    svg.setAttribute("class", "snowman2");
+    svg.style.left = leftPct + "%";
+    svg.style.width = size + "px";
+    svg.setAttribute("role", "button");
+    svg.setAttribute("tabindex", "0");
+    svg.setAttribute("aria-label", "Snowman");
+    const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
+    use.setAttribute("href", "#snowmanSym");
+    svg.appendChild(use);
+    makeTappable(svg, () => { playSfx("snow.mp3", 0.9); wiggleEl(svg); });
+    cast.appendChild(svg);
+  });
+}
+
+$("#taskBack").onclick = () => {
+  $("#taskCard").classList.remove("show");
+  setTimeout(() => {
+    $("#taskStage").hidden = true;
+    $("#giftCast").hidden = true;
+    $("#mainCast").hidden = false; $("#mainCast").classList.remove("fading");
+    $("#stage").hidden = false; $("#stage").classList.remove("fading");
+    fireworksPaused = false;
+    requestAnimationFrame(() => requestAnimationFrame(step));
+  }, 280);
+};
+
+$("#taskTick").addEventListener("change", e => { $("#sendTaskBtn").disabled = !e.target.checked; });
+$("#sendTaskBtn").onclick = () => {
+  window.open(waLink('Me, "Mac", promise that I\'ll type "Ich liebe dich" 30 times and send a screenshot to Kiwi. 💕'), "_blank");
+};
+
+/* =========================================================
+   Fireworks (ported from fireworks.html) — runs on the main scene only
+   ========================================================= */
+const canvas = $("#fx"), ctx = canvas.getContext("2d");
+const trailCv = document.createElement("canvas");
+const tctx = trailCv.getContext("2d");
+let W, H, fireworksPaused = document.hidden;
+function resizeFx(){
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  W = innerWidth; H = innerHeight;
+  canvas.width = trailCv.width = W * dpr;
+  canvas.height = trailCv.height = H * dpr;
+  canvas.style.width = W + "px"; canvas.style.height = H + "px";
+  tctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+window.addEventListener("resize", resizeFx);
+resizeFx();
+
+const COLORS = { red: 355, green: 140, blue: 212, purple: 275 };
+const COLOR_KEYS = Object.keys(COLORS);
+const GRAVITY = 0.03, DRAG = 0.985, MAX_PARTICLES = 700, FALLOFF_RADIUS = 46;
+let rockets = [], fxParticles = [], lastColor = null;
+
+function nextColor(){
+  let c; do { c = pick(COLOR_KEYS); } while (c === lastColor && COLOR_KEYS.length > 1);
+  lastColor = c; return c;
+}
+function launchRocket(startX){
+  // starts behind the distant hills, climbs slowly, bursts high over the mountains
+  const x = startX ?? rand(W * 0.1, W * 0.9);
+  rockets.push({ x, y: H * 0.54, vx: rand(-0.1, 0.1), vy: rand(-3.0, -2.3) * Math.sqrt(Math.max(0.8, H / 700)),
+    targetY: rand(H * 0.1, H * 0.32), colorKey: nextColor() });
+  const r = rockets[rockets.length - 1]; let vy = r.vy, y = r.y, n = 0;
+  while (y > r.targetY && vy < -0.3){ vy += GRAVITY * 0.3; y += vy; n++; }
+  Boom.whistle(n / 60);
+}
+function flashSky(hue, strength, x, y){
+  // a faint local glow in the sky around the burst, and a coloured wash on the far snow
+  const tint = $("#skyTint");
+  tint.style.transition = "none";
+  tint.style.background = `radial-gradient(circle at ${x}px ${y}px, hsla(${hue},80%,62%,${strength}) 0%, transparent ${Math.round(Math.min(W, H) * 0.3)}px)`;
+  tint.style.opacity = "1";
+  const glow = $("#snowGlow");
+  glow.style.transition = "none"; glow.style.left = x + "px"; glow.style.top = (H * 0.58) + "px";
+  glow.style.background = `radial-gradient(ellipse at center, hsla(${hue},85%,62%,.28), transparent 68%)`;
+  glow.style.opacity = "1";
+  void tint.offsetWidth;
+  tint.style.transition = "opacity 1100ms ease-out"; tint.style.opacity = "0";
+  glow.style.transition = "opacity 1500ms ease-out"; glow.style.opacity = "0";
+}
+function explode(x, y, colorKey){
+  Boom.play(.3);
+  const hueBase = COLORS[colorKey];
+  flashSky(hueBase, reduceMotion ? 0.08 : 0.2, x, y);
+  fxParticles.push({ x, y, vx: 0, vy: 0, life: 1, decay: 0.08, flash: true });
+  const count = Math.floor(rand(38, 60));
+  for (let i = 0; i < count && fxParticles.length < MAX_PARTICLES; i++){
+    const angle = (i / count) * Math.PI * 2 + rand(-0.06, 0.06);
+    const speed = rand(0.45, 1.3) * (reduceMotion ? 0.6 : 1);
+    fxParticles.push({ x, y, bx: x, by: y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
+      life: 1, decay: rand(0.009, 0.015), hue: hueBase + rand(-10, 10), sat: 80, light: rand(68, 85), size: rand(0.9, 1.5) });
+  }
+  const sparkleCount = Math.floor(count * 0.3);
+  for (let i = 0; i < sparkleCount && fxParticles.length < MAX_PARTICLES; i++){
+    const angle = rand(0, Math.PI * 2), speed = rand(0.3, 1.0);
+    fxParticles.push({ x, y, bx: x, by: y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
+      life: 1, decay: rand(0.03, 0.05), hue: 48, sat: 90, light: 92, size: rand(0.6, 1.0), sparkle: true });
+  }
+}
+function step(){
+  if (fireworksPaused) return;
+  tctx.globalCompositeOperation = "destination-out";
+  tctx.fillStyle = "rgba(0,0,0,0.18)";
+  tctx.fillRect(0, 0, W, H);
+  tctx.globalCompositeOperation = "lighter";
+
+  for (let i = rockets.length - 1; i >= 0; i--){
+    const r = rockets[i];
+    r.vy += GRAVITY * 0.3; r.x += r.vx; r.y += r.vy;
+    const speed = Math.hypot(r.vx, r.vy) || 1, len = 12 + speed * 2;
+    const tailX = r.x - (r.vx / speed) * len, tailY = r.y - (r.vy / speed) * len;
+    const grad = tctx.createLinearGradient(tailX, tailY, r.x, r.y);
+    grad.addColorStop(0, "rgba(255,250,230,0)");
+    grad.addColorStop(0.65, "rgba(255,246,210,0.5)");
+    grad.addColorStop(1, "rgba(255,255,255,0.95)");
+    tctx.strokeStyle = grad; tctx.lineWidth = 1.3; tctx.lineCap = "round";
+    tctx.beginPath(); tctx.moveTo(tailX, tailY); tctx.lineTo(r.x, r.y); tctx.stroke();
+    tctx.shadowBlur = 5; tctx.shadowColor = "rgba(255,244,200,0.9)";
+    tctx.beginPath(); tctx.fillStyle = "rgba(255,253,240,0.95)";
+    tctx.arc(r.x, r.y, 1.1, 0, Math.PI * 2); tctx.fill();
+    tctx.shadowBlur = 0;
+    if (r.y <= r.targetY || r.vy >= -0.3){ explode(r.x, r.y, r.colorKey); rockets.splice(i, 1); }
+  }
+
+  for (let i = fxParticles.length - 1; i >= 0; i--){
+    const p = fxParticles[i];
+    p.life -= p.decay;
+    if (p.life <= 0) { fxParticles.splice(i, 1); continue; }
+    if (p.flash){
+      const rr = (1 - p.life) * 22;
+      tctx.beginPath(); tctx.fillStyle = `rgba(255,250,235,${p.life * 0.4})`;
+      tctx.arc(p.x, p.y, rr, 0, Math.PI * 2); tctx.fill();
+      continue;
+    }
+    p.vy += GRAVITY; p.vx *= DRAG; p.vy *= DRAG; p.x += p.vx; p.y += p.vy;
+    const dist = Math.hypot(p.x - p.bx, p.y - p.by);
+    const falloff = Math.max(0, 1 - dist / FALLOFF_RADIUS);
+    const flicker = p.sparkle ? (0.5 + Math.random() * 0.5) : 1;
+    const alpha = Math.max(p.life, 0) * flicker * (0.35 + 0.65 * falloff);
+    const dispLight = p.light + (96 - p.light) * falloff;
+    const dispSat = p.sat * (1 - falloff * 0.5);
+    tctx.beginPath(); tctx.fillStyle = `hsla(${p.hue},${dispSat}%,${dispLight}%,${alpha})`;
+    tctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); tctx.fill();
+  }
+
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(trailCv, 0, 0);
+  requestAnimationFrame(step);
+}
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) return; // fireworks loop simply stops calling itself while hidden
+  if (!fireworksPaused) requestAnimationFrame(step);
+});
+function scheduleNext(){
+  const delay = reduceMotion ? rand(4000, 7000) : rand(2200, 4800);
+  setTimeout(() => {
+    if (!fireworksPaused && !document.hidden) {
+      launchRocket();
+      if (!reduceMotion && Math.random() < 0.3) setTimeout(() => { if (!fireworksPaused) launchRocket(); }, rand(350, 900));
+    }
+    scheduleNext();
+  }, delay);
+}
+scheduleNext();
+requestAnimationFrame(step);
+canvas.addEventListener("pointerdown", e => { if (!fireworksPaused) launchRocket(e.clientX); });
+
+/* =========================================================
+   INSIDE THE CABIN: tap the house to go in
+   ========================================================= */
+const NS = "http://www.w3.org/2000/svg";
+function mk(tag, attrs, parent){
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+const BULBS = ["#c0392b", "#d6a84f", "#3f7fd1", "#3fae6a"];
+function bulb(parent, x, y, i, r = 3){
+  const style = `animation-delay:${((i * .37) % 2).toFixed(2)}s`, c = BULBS[i % 4];
+  mk("circle", { cx: x, cy: y, r: r * 2, fill: c, opacity: .3, class: "light", style }, parent);
+  mk("circle", { cx: x, cy: y, r, fill: c, class: "light", style }, parent);
+}
+function strand(parent, x0, x1, y, sag, n, green){
+  const pts = [];
+  for (let i = 0; i <= n * 4; i++){ const t = i / (n * 4); pts.push([x0 + (x1 - x0) * t, y + sag * Math.sin(t * Math.PI)]); }
+  mk("polyline", { points: pts.map(p => p[0].toFixed(1) + "," + p[1].toFixed(1)).join(" "), fill: "none",
+    stroke: green ? "#2f6b4f" : "#1c1410", "stroke-width": green ? 7 : 1.2, "stroke-linecap": "round", "stroke-linejoin": "round" }, parent);
+  pts.forEach((p, i) => { if (i % 4 === 0) bulb(parent, p[0], p[1] + (green ? 0 : 3), i / 4); });
+}
+function miniPine(parent, cx, base, h, fill){
+  const w = h * .34;
+  mk("polygon", { points: `${cx},${base - h} ${cx + w * .62},${base - h * .5} ${cx - w * .62},${base - h * .5}`, fill }, parent);
+  mk("polygon", { points: `${cx},${base - h * .72} ${cx + w * .85},${base - h * .22} ${cx - w * .85},${base - h * .22}`, fill }, parent);
+  mk("polygon", { points: `${cx},${base - h * .45} ${cx + w},${base} ${cx - w},${base}`, fill }, parent);
+  mk("polygon", { points: `${cx},${base - h} ${cx + w * .2},${base - h * .84} ${cx - w * .2},${base - h * .84}`, fill: "#dbeaf4" }, parent);
+}
+function starPts(cx, cy, R, r){
+  const s = [];
+  for (let i = 0; i < 10; i++){ const a = -Math.PI / 2 + i * Math.PI / 5, d = i % 2 ? r : R; s.push((cx + Math.cos(a) * d).toFixed(1) + "," + (cy + Math.sin(a) * d).toFixed(1)); }
+  return s.join(" ");
+}
+function buildRoom(){
+  const g = id => $("#" + id);
+  for (let i = 0; i < 22; i++) mk("circle", { cx: rand(114, 286).toFixed(1), cy: rand(84, 160).toFixed(1), r: rand(.5, 1).toFixed(2), fill: "#fff",
+    style: `animation:twinkle ${rand(2, 4).toFixed(1)}s ease-in-out ${(-rand(0, 3)).toFixed(1)}s infinite` }, g("rStars"));
+  for (let x = 114; x < 292; x += 17) miniPine(g("rTrees1"), x + rand(-3, 3), 218, rand(26, 40), "#1a3d3a");
+  miniPine(g("rTrees2"), 140, 252, 84, "#0f2a2c");
+  miniPine(g("rTrees2"), 266, 252, 96, "#12342f");
+  [[140,190],[132,208],[148,214],[126,226],[266,196],[258,212],[274,218],[251,232],[281,238],[266,234]]
+    .forEach((p, i) => bulb(g("rTrees2"), p[0], p[1], i, 1.7));
+  for (let i = 0; i < 42; i++) mk("circle", { cx: rand(112, 288).toFixed(1), cy: 82, r: rand(.8, 2.1).toFixed(1), fill: "#fff", class: "rflake",
+    style: `--dr:${rand(-18, 14).toFixed(0)}px;animation-duration:${rand(4, 9).toFixed(1)}s;animation-delay:${(-rand(0, 9)).toFixed(1)}s` }, g("rFlakes"));
+  strand(g("rStrandWin"), 102, 298, 72, 14, 8);
+  strand(g("rStrandMantel"), 14, 186, 280, 8, 8, true);
+  [[312,292],[330,300],[318,318],[302,352],[340,356],[318,372],[302,388],[336,396],[296,424],[342,426],[318,444],[284,448],[272,470],[300,476],[336,478],[366,482]]
+    .forEach((p, i) => bulb(g("rTreeBulbs"), p[0], p[1], i, 2.1));
+  g("rStar").setAttribute("points", starPts(318, 258, 14, 6));
+}
+buildRoom();
+
+/* the tree: three layered tiers with ragged branch tips, needle texture, garlands and glossy baubles */
+function tierPath(cx, top, bot, hw, n, seed){
+  const pts = [];
+  for (let i = 0; i <= n; i++) pts.push([cx - hw + 2 * hw * i / n, bot + (i % 2 ? -6 : 3) + Math.sin(i * 12.9898 + seed) * 2.2]);
+  const mid = (top + bot) / 2 - 6;
+  return `M${cx} ${top} Q${cx - hw * .62} ${mid} ${pts[0][0]} ${pts[0][1]} ` + pts.slice(1).map(p => `L${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(" ") + ` Q${cx + hw * .62} ${mid} ${cx} ${top}Z`;
+}
+function buildTree(){
+  const g = $("#rTiers"), tiers = [[360, 502, 72], [306, 410, 53], [262, 340, 38]];     // lowest tier first, so the upper ones overlap it
+  tiers.forEach(([top, bot, hw], k) => {
+    const d = tierPath(318, top, bot, hw, Math.round(hw / 4.5) * 2, k * 3.1);
+    mk("path", { d, fill: "#16372a", transform: "translate(0 3)" }, g);
+    mk("path", { d, fill: "url(#tGrad)" }, g);
+    mk("path", { d, fill: "url(#tNeedle)" }, g);
+    mk("path", { d, fill: "url(#tShade)" }, g);
+    const y0 = top + (bot - top) * .72, w = hw * .78, sw = `M${318 - w} ${y0} Q318 ${y0 + (bot - top) * .2} ${318 + w} ${y0}`;
+    mk("path", { d: sw, fill: "none", stroke: "rgba(0,0,0,.25)", "stroke-width": 1 }, g);
+    mk("path", { d: sw, fill: "none", stroke: "#e2b85c", "stroke-width": 3.2, "stroke-linecap": "round", "stroke-dasharray": "0.1 8.5" }, g);   // gold bead garland
+  });
+  const b = $("#rBalls");
+  [[306,318,"bRed"],[332,330,"bGold"],[290,372,"bBlue"],[344,380,"bRed"],[316,398,"bGold"],[284,440,"bRed"],[352,448,"bGold"],[306,470,"bBlue"],[262,488,"bRed"],[372,486,"bRed"],[330,490,"bGold"]].forEach(([x, y, id]) => {
+    mk("circle", { cx: x, cy: y, r: 6, fill: `url(#${id})` }, b);
+    mk("rect", { x: x - 1.6, y: y - 8, width: 3.2, height: 2.6, fill: "#d6a84f" }, b);
+    mk("ellipse", { cx: x - 2, cy: y - 2.2, rx: 1.8, ry: 1.2, fill: "#fff", opacity: .75 }, b);
+  });
+}
+buildTree();
+
+/* fireworks seen through the window + coloured light on the room */
+function flashRoom(hue){
+  const t = $("#roomTint");
+  t.style.transition = "none";
+  t.style.background = `radial-gradient(circle at 50% 24%, hsla(${hue},85%,60%,.3) 0%, transparent 55%)`;
+  t.style.opacity = "1"; void t.offsetWidth;
+  t.style.transition = "opacity 1200ms ease-out"; t.style.opacity = "0";
+}
+function roomBurst(){
+  const hue = pick(Object.values(COLORS)), x = rand(132, 268), y = rand(108, 168);
+  const g = mk("g", { transform: `translate(${x.toFixed(1)} ${y.toFixed(1)})` }, $("#winFx"));
+  mk("circle", { r: 3, fill: "#fff", class: "spark", style: "--dx:0px;--dy:0px" }, g);
+  const n = 18;
+  for (let i = 0; i < n; i++){
+    const a = i / n * Math.PI * 2, d = rand(20, 34);
+    mk("circle", { r: 1.7, fill: `hsl(${Math.round(hue + rand(-10, 10))},85%,72%)`, class: "spark",
+      style: `--dx:${(Math.cos(a) * d).toFixed(1)}px;--dy:${(Math.sin(a) * d).toFixed(1)}px` }, g);
+  }
+  setTimeout(() => g.remove(), 1700);
+  Boom.play(.18, true);
+  flashRoom(hue);
+}
+let roomTimer = 0;
+function scheduleRoomBurst(first){
+  clearTimeout(roomTimer);
+  roomTimer = setTimeout(() => { if (!inRoom) return; Boom.whistle(.7, true); roomTimer = setTimeout(() => { if (!inRoom) return; roomBurst(); scheduleRoomBurst(); }, 700); }, first || rand(1800, 3800));
+}
+
+/* go in / go back out. The outside animations pause while you're inside, so it stays smooth. */
+function openRoom(){
+  if (inRoom) return;
+  inRoom = true; scene = "room"; fireworksPaused = true;
+  $("#snowTip").classList.remove("show");      // once you go in, the snowman stops pointing at the house
+  document.body.classList.add("inRoom");
+  const r = $("#room"); r.hidden = false; void r.offsetWidth; r.classList.add("show");
+  scheduleRoomBurst(700);
+  loadThree().catch(() => {});          // fetch the 3D library quietly so the bouquet opens fast
+}
+function closeRoom(){
+  if (!inRoom || scene !== "room") return;
+  inRoom = false; scene = null; clearTimeout(roomTimer);
+  $("#room").classList.remove("show");
+  setTimeout(() => {
+    if (inRoom) return;
+    $("#room").hidden = true;
+    document.body.classList.remove("inRoom");
+    fireworksPaused = false; requestAnimationFrame(step);
+  }, reduceMotion ? 0 : 400);
+}
+makeTappable($(".cabin"), () => { playSfx("snow.mp3", .6); openRoom(); });
+$("#roomBack").onclick = closeRoom;
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeRoom(); });
+
+/* =========================================================
+   TIPS: the snowman says "Tap house", the tree says "Touch" every 5 seconds
+   ========================================================= */
+let treeTouched = false, treeTipTimer = 0;
+
+/* "Touch" pops up over the tree every 5 seconds (until you touch it) */
+function startTreeHint(){
+  clearInterval(treeTipTimer);
+  const tip = $("#treeTip");
+  const show = () => { if (inRoom || treeTouched) return; tip.classList.add("show"); setTimeout(() => tip.classList.remove("show"), 1800); };
+  setTimeout(show, 600); treeTipTimer = setInterval(show, 5000);
+}
+$(".tree").addEventListener("click", () => { treeTouched = true; clearInterval(treeTipTimer); $("#treeTip").classList.remove("show"); });
+setTimeout(() => $("#snowTip").classList.add("show"), 900);   // snowman says "Tap house"
+setTimeout(startTreeHint, 1500);
+
+
+/* =========================================================
+   GIFT 1 -> THE CHRISTMAS BOUQUET (3D, three.js, loaded only when needed)
+   ========================================================= */
+
+const bokeh = (a, b) => [[12, 14, a, 2], [86, 10, a, 2], [24, 30, b, 3], [78, 26, a, 3], [8, 58, a, 2], [92, 62, b, 3]].map(([x, y, c, r]) => `radial-gradient(circle at ${x}% ${y}%,${c} 0 ${r}px,transparent ${r * 3 + 1}px)`).join(",");
+const BQ_BG = bokeh("rgba(255,230,170,.5)", "rgba(255,130,120,.4)") + ",radial-gradient(ellipse 80% 60% at 50% 38%,#2b5a62 0,#163a42 55%,#081b21 100%)";     // deep spruce-teal night
+let bq3 = null, threeP = null;
+function loadThree(){
+  if (window.THREE) return Promise.resolve();
+  if (!threeP) threeP = new Promise((res, rej) => {
+    const s = document.createElement("script"); s.src = "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js";
+    s.onload = res; s.onerror = () => { threeP = null; rej(new Error("three.js did not load")); }; document.head.appendChild(s);
+  });
+  return threeP;
+}
+function fillSnow(box, n){                                                           // soft snow behind the overlays
+  for (let i = 0; i < n; i++){ const f = document.createElement("div"); f.className = "flake"; f.textContent = i % 3 ? "•" : "❄";
+    f.style.cssText = `left:${rand(0, 98).toFixed(1)}%;font-size:${rand(10, 22).toFixed(0)}px;animation-duration:${rand(9, 18).toFixed(1)}s;animation-delay:${(-rand(0, 18)).toFixed(1)}s`; box.appendChild(f); }
+}
+fillSnow($("#bqSnow"), 22); fillSnow($("#wSnow"), 22);
+
+function onGift1(){
+  if (scene !== "room") return;
+  hideGTip(1);
+  const g = $("#gift1"); g.classList.remove("hop"); void g.getBoundingClientRect(); g.classList.add("hop");
+  playSfx("pop.mp3", 0.5);
+  setTimeout(openBouquet, 420);
+}
+makeTappable($("#gift1"), onGift1);
+
+function openBouquet(){
+  if (scene !== "room") return;
+  scene = "bouquet"; clearTimeout(roomTimer);
+  const el = $("#bouquet"), msg = $("#bqMsg"); el.style.background = BQ_BG; el.hidden = false; void el.offsetWidth; el.classList.add("show");
+  msg.hidden = false; msg.textContent = "Opening your gift…";
+  loadThree().then(() => {
+    if (!bq3) bq3 = buildBouquet();
+    if (scene !== "bouquet") return;
+    msg.hidden = true; bq3.open();
+  }).catch(e => { console.warn(e); msg.hidden = false; msg.textContent = "The bouquet couldn't load. Check your internet and try again."; });
+}
+function closeBouquet(){
+  if (scene !== "bouquet") return;
+  scene = "room"; $("#bouquet").classList.remove("show");
+  setTimeout(() => { if (scene !== "bouquet") $("#bouquet").hidden = true; }, 450);
+  scheduleRoomBurst(900);
+}
+$("#bqBack").onclick = closeBouquet;
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeBouquet(); });
+window.addEventListener("resize", () => { if (scene === "bouquet" && bq3) bq3.fit(); });
+
+function buildBouquet(){
+  const T = window.THREE, cv = $("#bqCv");
+  const sm = x => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); }, lerp = (a, b, t) => a + (b - a) * t;
+  const mulberry = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const col = (h, s, l) => new T.Color().setHSL(h / 360, s / 100, l / 100).convertSRGBToLinear();
+
+  // ---------- helpers: a parametric surface, merged geometry, ribbon strip, petal ----------
+  function surf(nu, nv, f, cf){
+    const P = [], C = [], U = [], I = [];
+    for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++){ const u = i / nu * 2 - 1, v = j / nv; P.push(...f(u, v)); if (cf){ const c = cf(u, v); C.push(c.r, c.g, c.b); } U.push(i / nu, v); }
+    for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++){ const a = j * (nu + 1) + i, c = a + nu + 1; I.push(a, c, a + 1, a + 1, c, c + 1); }
+    return { P, C, U, I };
+  }
+  function geo(parts){
+    const g = new T.BufferGeometry(), P = [], C = [], U = [], I = []; let o = 0;
+    for (const p of parts){ for (const v of p.P) P.push(v); for (const v of p.C) C.push(v); for (const v of p.U) U.push(v); for (const k of p.I) I.push(k + o); o += p.P.length / 3; }
+    g.setAttribute("position", new T.Float32BufferAttribute(P, 3)); if (C.length) g.setAttribute("color", new T.Float32BufferAttribute(C, 3));
+    g.setAttribute("uv", new T.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals(); return g;
+  }
+  function strip(pts, w, seg = 48){
+    const c3 = new T.CatmullRomCurve3(pts.map(p => new T.Vector3(...p))), P = [], I = [], U = [];
+    for (let i = 0; i <= seg; i++){
+      const t = i / seg, p = c3.getPoint(t), tg = c3.getTangent(t), n = new T.Vector3(0, 0, 1).applyAxisAngle(tg, Math.sin(t * 5) * 0.55);
+      const s = new T.Vector3().crossVectors(tg, n).normalize().multiplyScalar(w / 2);
+      P.push(p.x - s.x, p.y - s.y, p.z - s.z, p.x + s.x, p.y + s.y, p.z + s.z); U.push(0, t, 1, t);
+      if (i < seg){ const a = i * 2; I.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+    }
+    return { P, C: [], U, I };
+  }
+  function petal(p, cf){
+    const NV = 16, prof = [[p.rb, p.yb]]; let r = p.rb, h = p.yb;
+    for (let k = 1; k <= NV; k++){ const v0 = (k - 0.5) / NV, phi = p.p0 + p.p1 * Math.pow(v0, 1.6) + p.cu * sm((v0 - 0.78) / 0.22); r += Math.sin(phi) * p.L / NV; h += Math.cos(phi) * p.L / NV; prof.push([r, h]); }
+    return surf(22, NV, (u, v) => {
+      const k = v * NV, i = Math.min(NV - 1, Math.floor(k)), q = k - i, au = Math.abs(u);
+      let rr = lerp(prof[i][0], prof[i + 1][0], q), hh = lerp(prof[i][1], prof[i + 1][1], q);
+      const wv = sm(v / 0.55) * (1 - 0.4 * Math.pow(Math.max(0, (v - 0.72) / 0.28), 2));
+      hh -= Math.pow(au, 3) * sm((v - 0.5) / 0.5) * p.L * 0.1;
+      hh -= p.L * 0.05 * Math.exp(-Math.pow(u * 5, 2)) * sm((v - 0.85) / 0.15);
+      const w = p.ruf * Math.sin(5 * u + p.seed + 3 * v) * sm((v - 0.45) / 0.55) * Math.pow(au, 1.5);
+      rr += w * p.L * 0.35; hh += w * p.L * 0.12;
+      const a = p.az + u * p.S * (0.12 + 0.88 * wv) / 2;
+      return [rr * Math.cos(a), hh, rr * Math.sin(a)];
+    }, cf);
+  }
+  const mkCv = (w, h, fn) => { const c = document.createElement("canvas"); c.width = w; c.height = h; fn(c.getContext("2d"), w, h); return c; };
+
+  // ---------- the four recipes (paper, ribbon, flowers, greenery, extras) ----------
+  const snow = (base, flake, dot) => x => {
+    x.fillStyle = base; x.fillRect(0, 0, 256, 256); x.strokeStyle = flake; x.lineWidth = 2.2; x.lineCap = "round";
+    for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++){ const px = c * 32 + (r % 2 ? 16 : 0) + 8, py = r * 32 + 16;
+      x.save(); x.translate(px, py); for (let k = 0; k < 3; k++){ x.rotate(Math.PI / 3); x.beginPath(); x.moveTo(-6, 0); x.lineTo(6, 0); x.stroke(); } x.restore();
+      x.fillStyle = dot; x.beginPath(); x.arc(px + 16, py + 16, 2.4, 0, 6.283); x.fill(); } };
+  const HOLLY6 = [[2.0, 1.2, 0.25, 35, 1], [-2.0, 1.2, 0.25, 145, 2], [-2.2, -0.5, 0.3, 190, 3], [2.2, -0.5, 0.3, -10, 4], [0.9, 1.85, 0.2, 75, 5], [-0.9, 1.85, 0.2, 105, 6]];
+  const RED = [[350, 80, 12], [352, 78, 28], [355, 78, 45]], IVORY = [[42, 30, 66], [40, 30, 86], [40, 36, 96]];
+  const CFG = {                                                                              // classic red + gold mixed with winter white + silver
+    paper: snow("#f5efe0", "#b3202d", "#c3cad3"), pRepeat: 3,                               // cream paper, red snowflakes, silver dots
+    ribbon: { c: [42, 72, 52], m: 0.55, r: 0.3 }, bell: { c: [42, 78, 55], m: 0.95, r: 0.28 },
+    needle: { h: 158, s: 28, l: 20, frost: [190, 22, 76], fa: 0.6 },                       // frosted silver-green fir
+    pal: { red: RED, white: IVORY }, choices: ["mix", "red", "white"], def: "mix", sw: { mix: "conic-gradient(#b3142f 0 50%,#f6efe2 0)", red: "#b3142f", white: "#f6efe2" },
+    poin: [1, 8], poinWhite: (c, i) => c === "white" || (c === "mix" && i === 8),          // one red + one white poinsettia
+    holly: [HOLLY6[0], HOLLY6[2], HOLLY6[4]], mistle: [HOLLY6[1], HOLLY6[3], HOLLY6[5]],   // holly and mistletoe
+    cones: [[-2.3, -0.95, 0.15, 40, 1], [2.4, -0.85, 0.2, -35, 1], [1.6, 1.9, 0.1, -30, 0.9]],
+    baubles: [[-2.05, 1.5, 0.3, "gold"], [2.0, 1.55, 0.3, "red"], [-2.45, 0.2, 0.35, "silver"], [2.5, 0.25, 0.3, "pearl"], [0.45, 2.1, 0.2, "silver"], [-0.55, 2.05, 0.2, "red"]]
+  };
+
+  // ---------- renderer, studio light ----------
+  const renderer = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: true });
+  renderer.outputEncoding = T.sRGBEncoding; renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap; renderer.setClearColor(0, 0);
+  const scene3 = new T.Scene(), cam = new T.PerspectiveCamera(30, 1, 1, 120);
+  {
+    const es = new T.Scene(), sky = new T.SphereGeometry(50, 32, 16), cs = [], pos = sky.attributes.position;
+    for (let i = 0; i < pos.count; i++){ const y = pos.getY(i) / 50, c = col(34, 30, lerp(38, 92, sm(y * 0.8 + 0.5))); cs.push(c.r, c.g, c.b); }
+    sky.setAttribute("color", new T.Float32BufferAttribute(cs, 3));
+    es.add(new T.Mesh(sky, new T.MeshBasicMaterial({ side: T.BackSide, vertexColors: true })));
+    [[-22, 26, 20, 16, 1], [26, 10, 14, 10, 0.6]].forEach(([x, y, z, s, k]) => { const m = new T.Mesh(new T.PlaneGeometry(s, s), new T.MeshBasicMaterial({ color: new T.Color(6 * k, 5.6 * k, 5 * k), side: T.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); es.add(m); });
+    const pm = new T.PMREMGenerator(renderer); scene3.environment = pm.fromScene(es, 0.04).texture;
+  }
+  scene3.add(new T.HemisphereLight(0xfff0dc, 0x3b2a1c, 0.45));
+  const key = new T.DirectionalLight(0xffe6c4, 1.8); key.position.set(-5, 8, 9); key.castShadow = true;
+  key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.03;
+  Object.assign(key.shadow.camera, { left: -6, right: 6, top: 6, bottom: -9, near: 1, far: 30 }); key.shadow.camera.updateProjectionMatrix(); scene3.add(key);
+  const fill = new T.DirectionalLight(0xbcd0ff, 0.5); fill.position.set(6, 2, 6); scene3.add(fill);
+  const rim = new T.DirectionalLight(0xff9a70, 0.35); rim.position.set(0, 3, -8); scene3.add(rim);
+
+  // ---------- textures + materials ----------
+  const bump = new T.CanvasTexture(mkCv(256, 256, (x, w, h) => { const d = x.createImageData(w, h); for (let i = 0; i < d.data.length; i += 4){ const v = 150 + Math.random() * 30; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 255; } x.putImageData(d, 0, 0); }));
+  bump.wrapS = bump.wrapT = T.RepeatWrapping; bump.repeat.set(3, 3);
+  const rep3 = (tex, a, b) => { tex.wrapS = tex.wrapT = T.RepeatWrapping; tex.repeat.set(a, b); tex.encoding = T.sRGBEncoding; return tex; };
+  const paperTex = rep3(new T.CanvasTexture(mkCv(256, 256, CFG.paper)), CFG.pRepeat, CFG.pRepeat);
+  const leafTex = new T.CanvasTexture(mkCv(256, 256, x => { const g = x.createLinearGradient(0, 0, 256, 0); g.addColorStop(0, "#0d2a1e"); g.addColorStop(0.5, "#1f5238"); g.addColorStop(1, "#0d2a1e");
+    x.fillStyle = g; x.fillRect(0, 0, 256, 256); x.strokeStyle = "rgba(150,200,140,.5)"; x.lineWidth = 3; x.beginPath(); x.moveTo(128, 0); x.lineTo(128, 256);
+    for (let k = 1; k < 9; k++){ const y = k * 28; x.moveTo(128, y); x.lineTo(20, y + 40); x.moveTo(128, y); x.lineTo(236, y + 40); } x.stroke(); }));
+  leafTex.encoding = T.sRGBEncoding;
+  const coneBump = new T.CanvasTexture(mkCv(128, 128, x => { x.fillStyle = "#555"; x.fillRect(0, 0, 128, 128);
+    for (let r = 0; r < 9; r++) for (let c = 0; c < 8; c++){ const px = c * 16 + (r % 2 ? 8 : 0), py = r * 14 + 8, g = x.createRadialGradient(px, py - 3, 1, px, py, 9);
+      g.addColorStop(0, "#ddd"); g.addColorStop(1, "#222"); x.fillStyle = g; x.beginPath(); x.ellipse(px, py, 8, 7, 0, 0, 6.283); x.fill(); } }));
+  coneBump.wrapS = coneBump.wrapT = T.RepeatWrapping; coneBump.repeat.set(2, 2);
+  const paperMat = new T.MeshStandardMaterial({ map: paperTex, roughness: 0.58, side: T.DoubleSide, bumpMap: bump, bumpScale: 0.16, envMapIntensity: 0.8 });
+  const ribbonMat = new T.MeshStandardMaterial({ color: col(...CFG.ribbon.c), roughness: CFG.ribbon.r, metalness: CFG.ribbon.m, side: T.DoubleSide, envMapIntensity: 1.4 });
+  const bellMat = new T.MeshStandardMaterial({ color: col(...CFG.bell.c), roughness: CFG.bell.r, metalness: CFG.bell.m, envMapIntensity: 1.4 });
+  const goldMat = new T.MeshStandardMaterial({ color: col(42, 78, 55), roughness: 0.28, metalness: 0.95, envMapIntensity: 1.4 });
+  const redBallMat = new T.MeshStandardMaterial({ color: col(355, 80, 36), roughness: 0.18, metalness: 0.55, envMapIntensity: 1.3 });
+  const BM = { gold: goldMat, red: redBallMat,
+    silver: new T.MeshStandardMaterial({ color: col(210, 8, 82), roughness: 0.18, metalness: 0.95, envMapIntensity: 1.4 }),
+    pearl: new T.MeshStandardMaterial({ color: col(45, 25, 95), roughness: 0.15, metalness: 0.15, envMapIntensity: 1.2 }),
+    ice: new T.MeshStandardMaterial({ color: col(205, 55, 72), roughness: 0.08, metalness: 0.4, envMapIntensity: 1.3 }),
+    green: new T.MeshStandardMaterial({ color: col(140, 60, 24), roughness: 0.18, metalness: 0.55, envMapIntensity: 1.3 }) };
+  const berryMat = new T.MeshStandardMaterial({ color: col(356, 85, 38), roughness: 0.22, envMapIntensity: 1.2 });
+  const leafMat = new T.MeshStandardMaterial({ map: leafTex, roughness: 0.38, side: T.DoubleSide, envMapIntensity: 0.9 });
+  const mistleTex = rep3(new T.CanvasTexture(mkCv(128, 128, x => { const g = x.createLinearGradient(0, 0, 128, 0); g.addColorStop(0, "#5d7d33"); g.addColorStop(0.5, "#8fae4c"); g.addColorStop(1, "#5d7d33");
+    x.fillStyle = g; x.fillRect(0, 0, 128, 128); x.strokeStyle = "rgba(235,245,190,.55)"; x.lineWidth = 2.4; x.beginPath(); x.moveTo(64, 0); x.lineTo(64, 128); x.stroke(); })), 1, 1);
+  const mistleMat = new T.MeshStandardMaterial({ map: mistleTex, roughness: 0.5, side: T.DoubleSide, envMapIntensity: 0.7 }), mistleStem = new T.MeshStandardMaterial({ color: col(70, 28, 30), roughness: 0.7 });
+  const stemMat = new T.MeshStandardMaterial({ color: col(120, 38, 26), roughness: 0.6 });
+  const woodMat = new T.MeshStandardMaterial({ color: col(24, 40, 20), roughness: 0.8 });
+  const needleMat = new T.MeshStandardMaterial({ roughness: 0.7, envMapIntensity: 0.5 });
+  const coneMat = new T.MeshStandardMaterial({ color: CFG.frostCones ? col(36, 22, 68) : col(25, 45, 26), roughness: 0.8, bumpMap: coneBump, bumpScale: 1.6, envMapIntensity: 0.4 });
+  const roseMat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, side: T.DoubleSide, envMapIntensity: 0.5 });
+  const darkMat = new T.MeshStandardMaterial({ color: col(150, 38, 17), roughness: 0.75 }), bractMat = roseMat.clone();      // poinsettia bracts: no self-shadow speckle
+  const yellowMat = new T.MeshStandardMaterial({ color: col(50, 85, 52), roughness: 0.5 });
+  const slitMat = new T.MeshStandardMaterial({ color: 0x1b0f08, roughness: 0.6 });
+  const add = (parent, g, m, x = 0, y = 0, z = 0) => { const o = new T.Mesh(g, m); o.position.set(x, y, z); o.castShadow = true; o.receiveShadow = m === paperMat || m === roseMat; parent.add(o); return o; };
+  const Y = new T.Vector3(0, 1, 0), M4 = new T.Matrix4(), Q = new T.Quaternion(), S1 = new T.Vector3();
+
+  const bq = new T.Group(); scene3.add(bq);
+  const NECK = new T.Vector3(0, -2.85, -0.1);
+
+  // ---------- paper ----------
+  const wrap = (w, h, seed, Rc) => surf(70, 72, (u, v) => { const x = u * w / 2, y = v * h, au = Math.abs(u), th = (x + 0.12 * Math.sin(3.2 * y + seed) * Math.pow(au, 3)) / Rc;      // crinkled sides
+    const d = 0.03 * Math.abs(Math.sin(2.1 * x + 1.2 * y + seed)) + 0.02 * Math.abs(Math.sin(3.6 * x - 1.9 * y + 2 * seed)) + 0.01 * Math.sin(6 * x + y);
+    const top = (0.22 * Math.sin(4.3 * u + seed) + 0.12 * Math.sin(10.7 * u + 2 * seed) + 0.05 * Math.sin(23 * u)) * sm((v - 0.8) / 0.2);                                    // wavy top edge, not a straight line
+    return [(Rc + d) * Math.sin(th), y + top, -(Rc + d) * Math.cos(th)]; });
+  add(bq, geo([wrap(5.4, 4.9, 1, 2.6)]), paperMat, 0, -2.5, 1.25);
+  add(bq, geo([wrap(6.6, 3.9, 4, 3.0)]), paperMat, 0, -2.5, 1.55);
+  const horn = (L, r1, seed) => surf(72, 44, (u, v) => {
+    const psi = (u * 0.5 + 0.5) * Math.PI * 2 * 1.12, lip = sm((v - 0.9) / 0.1);
+    const r = (0.08 + (r1 - 0.08) * Math.pow(v, 0.9) + 0.16 * lip * lip) * (1 + 0.1 * psi / 6.28) * (1 + 0.02 * Math.sin(5 * psi + 4 * v + seed) * sm(v));
+    return [r * Math.cos(psi), L * v * (1 + 0.015 * Math.sin(7 * psi + seed)), r * Math.sin(psi)]; });
+  [[1.25, 1.35, 2.9, 0.62], [-1.25, 1.35, 2.9, 0.62], [1.8, 1.2, 3.5, 0.72], [-1.8, 1.2, 3.5, 0.72], [2.45, 0.95, 4.0, 0.78], [-2.45, 0.95, 4.0, 0.78], [3.14, 0.7, 4.4, 0.82]].forEach(([th, psi, L, r1], i) => {
+    const dir = new T.Vector3(Math.sin(th) * Math.sin(psi), Math.cos(psi), Math.cos(th) * Math.sin(psi)),
+      m = add(bq, geo([horn(L, r1, i * 1.7)]), paperMat, NECK.x + Math.sin(th) * 0.12, NECK.y + 0.1, NECK.z + Math.cos(th) * 0.12);
+    m.quaternion.setFromUnitVectors(Y, dir); m.rotateY(i * 2.1); });
+  { const tube = surf(60, 44, (u, v) => { const psi = (u * 0.5 + 0.5) * Math.PI * 2, y = -v * 3.4;
+      const rx = 0.38 + 0.62 * sm(v / 0.28) + 0.22 * v, rz = 0.34 + 0.56 * sm(v / 0.28) + 0.2 * v;
+      const pl = 1 + 0.06 * Math.cos(7 * psi + 2 * v) * sm(v / 0.2) + 0.02 * Math.cos(13 * psi);
+      return [rx * pl * Math.cos(psi), y + 0.04 * Math.sin(9 * psi) * v * v * v, rz * pl * Math.sin(psi)]; });
+    add(bq, geo([tube]), paperMat, NECK.x, NECK.y, NECK.z); }
+  { const rnd = mulberry(5), folds = [];
+    for (let i = 0; i < 18; i++) folds.push(petal({ az: i * 0.349 + rnd() * 0.2, rb: 0.22, yb: 0, L: 1.0 + rnd() * 0.45, S: 0.8 + rnd() * 0.5, p0: 0.3 + rnd() * 0.2, p1: 0.9 + rnd() * 0.3, cu: 0.5, ruf: 0.06, seed: rnd() * 6 }));
+    folds.forEach(f => add(bq, geo([f]), paperMat, NECK.x, NECK.y + 0.1, NECK.z)); }
+
+  // ---------- satin ribbon with two jingle bells ----------
+  { const B = [0, -2.7, 0.8], rb = new T.Group(); rb.position.set(...B); bq.add(rb);
+    const loops = [[[0,0,0],[-.25,.3,.05],[-.75,.5,.1],[-1.15,.3,.08],[-1.05,-.05,.05],[-.6,-.08,.02],[-.2,.02,0]],
+                   [[0,0,0],[-.2,-.25,.05],[-.6,-.5,.08],[-.85,-.8,.06],[-.6,-.95,.04],[-.35,-.6,.02],[-.1,-.1,0]]];
+    for (const s of [1, -1]) loops.forEach(l => add(rb, geo([strip(l.map(p => [p[0] * s, p[1], p[2]]), 0.3)]), ribbonMat));
+    add(rb, geo([strip([[0,0,0],[-.15,-.7,.08],[.12,-1.5,.12],[-.08,-2.4,.1],[.05,-3.3,.08]], 0.34, 60)]), ribbonMat);
+    add(rb, geo([strip([[0,0,0],[.2,-.6,.06],[-.1,-1.4,.12],[.14,-2.2,.1],[0,-3.0,.08]], 0.3, 60)]), ribbonMat);
+    add(rb, new T.SphereGeometry(0.17, 16, 12), ribbonMat).scale.set(1.25, 1, 0.8);
+    [[-0.08, -2.62, 0.16], [0.14, -2.4, 0.16]].forEach(([x, y, z]) => { const g = new T.Group(); g.position.set(x, y, z); g.scale.setScalar(1.25); rb.add(g);
+      add(g, new T.SphereGeometry(0.17, 18, 14), bellMat).scale.set(1, 1.05, 1); add(g, new T.BoxGeometry(0.24, 0.02, 0.05), slitMat, 0, -0.07, 0.15); add(g, new T.TorusGeometry(0.045, 0.013, 6, 12), bellMat, 0, 0.19, 0); }); }
+
+  // ---------- greenery: fir sprigs (thousands of needles in one instanced mesh) ----------
+  const cluster = new T.Group(); bq.add(cluster);
+  add(cluster, new T.SphereGeometry(1, 24, 16), darkMat, 0, 0, -0.7).scale.set(2.3, 2.0, 0.5);
+  const NEEDLES = [], NE = CFG.needle;
+  function sprig(s, d, len, seed){
+    const rnd = mulberry(seed), dd = d.clone().normalize();
+    const side0 = new T.Vector3(0, 0, 1).cross(dd); if (side0.lengthSq() < 0.01) side0.set(1, 0, 0); side0.normalize();
+    const bend = side0.multiplyScalar((rnd() - 0.5) * 0.4).add(new T.Vector3(0, -0.04 - rnd() * 0.08, 0));
+    const curve = new T.CatmullRomCurve3([0, 0.33, 0.66, 1].map(t => s.clone().addScaledVector(dd, len * t).addScaledVector(bend, len * t * t)));
+    add(cluster, new T.TubeGeometry(curve, 24, 0.03, 5), woodMat);
+    const N = 30;
+    for (let k = 0; k < N; k++){
+      const t = 0.14 + 0.86 * (k + 0.5) / N, p = curve.getPoint(t), tg = curve.getTangent(t).normalize();
+      const side = new T.Vector3().crossVectors(tg, new T.Vector3(0, 0, 1)); if (side.lengthSq() < 0.01) side.set(1, 0, 0); side.normalize();
+      const up = new T.Vector3().crossVectors(side, tg).normalize(), L = lerp(0.5, 0.18, t);
+      for (const sd of [-1, 1]) for (const el of [-0.45, 0.1, 0.6]){
+        const a = 0.85 + (rnd() - 0.5) * 0.35, dir = tg.clone().multiplyScalar(Math.cos(a)).addScaledVector(side, sd * Math.sin(a) * Math.cos(el)).addScaledVector(up, Math.sin(a) * Math.sin(el)).normalize();
+        NEEDLES.push({ p, dir, L: L * (0.85 + rnd() * 0.3), c: col(NE.h + rnd() * 14, NE.s + rnd() * 8, NE.l + rnd() * 9).lerp(col(...NE.frost), sm((t - 0.72) / 0.28) * NE.fa) });
+      }
+    }
+  }
+  const S0 = new T.Vector3(0, 0.1, -0.3);
+  [[6, 3.3, 0.1], [26, 3.3, 0.15], [46, 3.3, 0.2], [66, 3.4, 0.2], [88, 3.4, 0.25], [110, 3.4, 0.2], [132, 3.3, 0.2], [152, 3.3, 0.15], [174, 3.3, 0.1], [196, 3.1, 0.1], [-16, 3.1, 0.1], [-40, 2.7, 0.05]]
+    .forEach(([deg, len, fz], i) => { const a = deg * Math.PI / 180; sprig(S0, new T.Vector3(Math.cos(a), Math.sin(a) * 0.95, fz), len, 30 + i); });
+  sprig(new T.Vector3(-0.9, -0.9, 0), new T.Vector3(-0.7, -0.5, 0.45), 1.7, 71); sprig(new T.Vector3(0.9, -0.9, 0), new T.Vector3(0.7, -0.5, 0.45), 1.7, 72);
+  for (let i = 0; i < 12; i++){ const a = (i / 12) * 6.2832 + 0.3; sprig(new T.Vector3(Math.cos(a) * 1.3, Math.sin(a) * 1.15 + 0.2, 0.05), new T.Vector3(Math.cos(a), Math.sin(a), 0.35), 1.5, 90 + i); }
+  { const ng = new T.ConeGeometry(0.03, 1, 5); ng.translate(0, 0.5, 0);
+    const im = new T.InstancedMesh(ng, needleMat, NEEDLES.length);
+    NEEDLES.forEach((n, i) => { Q.setFromUnitVectors(Y, n.dir); M4.compose(n.p, Q, S1.set(1, n.L, 1)); im.setMatrixAt(i, M4); im.setColorAt(i, n.c); });
+    im.instanceColor.needsUpdate = true; im.castShadow = im.receiveShadow = true; cluster.add(im); }
+
+  // ---------- extras (which ones depends on the design) ----------
+  const hollyLeaf = (L, W) => surf(10, 22, (u, v) => { const au = Math.abs(u), sp = 1 - Math.abs(Math.sin(v * Math.PI * 3.5));
+      const w = Math.sin(Math.PI * Math.pow(v, 0.8)) * W * (0.45 + 0.6 * sp), ruf = 0.05 * Math.sin(v * 18 + u * 2) * W;
+      return [u * w, L * v, -au * w * 0.3 - L * 0.14 * v * v + ruf]; });
+  function holly(x, y, z, deg, seed){
+    const rnd = mulberry(seed), a = deg * Math.PI / 180, g = new T.Group(); g.position.set(x, y, z); cluster.add(g);
+    [-0.55, 0, 0.55].forEach(off => { const lf = add(g, geo([hollyLeaf(1.0 + rnd() * 0.2, 0.42)]), leafMat), d = new T.Vector3(Math.cos(a + off * 0.7), Math.sin(a + off * 0.7), 0.5 + rnd() * 0.2).normalize();
+      lf.quaternion.setFromUnitVectors(Y, d); lf.rotateY(rnd() * 0.6 - 0.3); });
+    for (let i = 0; i < 4; i++) add(g, new T.SphereGeometry(0.085, 14, 10), berryMat, (rnd() - 0.5) * 0.26, (rnd() - 0.5) * 0.26, 0.1 + rnd() * 0.08);
+  }
+  const mistleLeaf = (L, W) => surf(8, 12, (u, v) => { const w = W * Math.pow(Math.sin(Math.PI * Math.pow(v, 0.85)), 0.7); return [u * w, L * v, -Math.abs(u) * w * 0.2 - L * 0.08 * v * v]; });
+  function mistle(x, y, z, deg, seed){                                                       // mistletoe: forked stems, pairs of oval leaves, white pearl berries
+    const rnd = mulberry(seed), a = deg * Math.PI / 180, g = new T.Group(); g.position.set(x, y, z); cluster.add(g);
+    [-0.6, 0, 0.6].forEach(off => {
+      const d = new T.Vector3(Math.cos(a + off * 0.7), Math.sin(a + off * 0.7), 0.45 + rnd() * 0.15).normalize(), len = 0.95 + rnd() * 0.25;
+      const curve = new T.CatmullRomCurve3([0, 0.33, 0.66, 1].map(t => d.clone().multiplyScalar(len * t).add(new T.Vector3(0, -0.08 * t * t * len, 0))));
+      add(g, new T.TubeGeometry(curve, 10, 0.018, 5), mistleStem);
+      [0.38, 0.66, 1].forEach((t, k) => {
+        const p = curve.getPoint(t), tg = curve.getTangent(t), side = new T.Vector3().crossVectors(tg, new T.Vector3(0, 0, 1)).normalize();
+        for (const sd of [-1, 1]){ const dir = tg.clone().multiplyScalar(0.75).addScaledVector(side, sd * 0.65).normalize(), lf = add(g, geo([mistleLeaf(0.42 - k * 0.04, 0.13)]), mistleMat, p.x, p.y, p.z);
+          lf.quaternion.setFromUnitVectors(Y, dir); lf.rotateY(rnd() * 0.6 - 0.3); }
+        if (k === 0) for (let i = 0; i < 3; i++) add(g, new T.SphereGeometry(0.055, 12, 9), BM.pearl, p.x + (rnd() - 0.5) * 0.14, p.y + (rnd() - 0.5) * 0.14, p.z + 0.06 + rnd() * 0.05);
+      });
+    });
+  }
+  (CFG.holly || []).forEach(a => holly(...a));
+  (CFG.mistle || []).forEach(a => mistle(...a));
+  (CFG.cones || []).forEach(([x, y, z, deg, s]) => { const m = add(cluster, new T.SphereGeometry(0.26, 20, 16), coneMat, x, y, z); m.scale.set(0.82 * s, 1.25 * s, 0.82 * s); m.rotation.z = deg * Math.PI / 180; });
+  (CFG.baubles || []).forEach(([x, y, z, k]) => { add(cluster, new T.SphereGeometry(0.2, 24, 18), BM[k], x, y, z); add(cluster, new T.CylinderGeometry(0.06, 0.06, 0.07, 12), goldMat, x, y + 0.21, z); });
+
+  // ---------- flowers: roses (+ poinsettias in most designs) ----------
+  const PAL = CFG.pal;
+  function roseGeo(P, seed){
+    const rnd = mulberry(seed), J = 28, parts = [];
+    for (let i = 0; i < J; i++){
+      const t = i / (J - 1), jt = (rnd() - 0.5) * 0.1;
+      parts.push(petal({ az: i * 2.39996 + rnd() * 0.35, rb: 0.02 + 0.11 * Math.pow(t, 1.4), yb: -0.05 * t, L: 0.3 + 0.34 * t, S: 4.1 - 2.5 * t, p0: 0.02 + 0.58 * Math.pow(t, 1.5), p1: 0.15 + Math.pow(t, 1.3), cu: 0.15 + 0.9 * t * t, ruf: 0.04 + 0.1 * t, seed: rnd() * 6 },
+        (u, v) => { const a = sm(v / 0.45), b = sm((v - 0.45) / 0.55) * (0.3 + 0.7 * Math.abs(u)); const m = k => lerp(lerp(P[0][k], P[1][k], a), P[2][k], b);
+          return col(m(0), m(1), (m(2) + jt * 100) * (0.62 + 0.38 * t) * (0.78 + 0.22 * sm(v / 0.3))); }));
+    }
+    return geo(parts);
+  }
+  const bract = (L, W, white) => surf(12, 22, (u, v) => { const au = Math.abs(u), w = W * Math.pow(Math.sin(Math.PI * Math.pow(v, 0.75)), 0.85);
+      return [u * w, L * v, -au * w * 0.35 - L * 0.2 * v * v]; },
+    (u, v) => { const rib = Math.exp(-Math.pow(u * 5, 2)) * 0.5; return white ? col(46, 30, lerp(70, 92, sm(v)) + 6 * rib) : col(354 + 3 * Math.abs(u), 84, lerp(14, 34, sm(v)) + 10 * rib); });
+  function poinsettia(white){
+    const g = new T.Group();
+    [[8, 0.85, 0.26, 0.28, 0], [7, 0.66, 0.22, 0.6, 0.45], [5, 0.42, 0.17, 0.95, 0.2]].forEach(([n, L, W, el, ph], ri) => { for (let j = 0; j < n; j++){
+      const a = j / n * 6.2832 + ph + ri * 0.3, d = new T.Vector3(Math.cos(a) * Math.cos(el), Math.sin(el), Math.sin(a) * Math.cos(el)).normalize(),
+        xa = new T.Vector3(-Math.sin(a), 0, Math.cos(a)), za = new T.Vector3().crossVectors(xa, d).normalize(), m = add(g, geo([bract(L, W, white)]), bractMat);
+      m.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(xa, d, za)); m.position.copy(d).multiplyScalar(0.04); } });
+    for (let i = 0; i < 7; i++){ const a = i / 7 * 6.2832, r = i ? 0.09 : 0; add(g, new T.SphereGeometry(0.05, 10, 8), yellowMat, Math.cos(a) * r, 0.12 + (i % 2) * 0.02, Math.sin(a) * r); }
+    return g;
+  }
+  const flowers = new T.Group(); cluster.add(flowers);
+  const LAY = [[-1.35, 1.1], [0, 1.25], [1.35, 1.1], [-2, 0.15], [-0.65, 0.35], [0.65, 0.35], [2, 0.15], [-1.4, -0.75], [0, -0.55], [1.4, -0.75], [-0.7, -1.55], [0.7, -1.55]];
+  const SR = 3.4, YC = -0.1, NECKL = new T.Vector3(0, -2.9, 0), roseKey = (c, i) => c === "mix" ? ["red", "white"][i % 2] : c;
+  function buildFlowers(choice){
+    flowers.children.slice().forEach(o => { o.traverse(c => c.geometry && c.geometry.dispose()); flowers.remove(o); });
+    const rnd = mulberry(21);
+    LAY.forEach(([x, y0], i) => {
+      const y = y0 + 0.3, dy = y - YC, isP = CFG.poin.includes(i), pos = new T.Vector3(x, y, Math.sqrt(SR * SR - x * x - dy * dy) - SR + 0.5 + (isP ? 0.16 : 0));
+      const n = new T.Vector3(x / SR + (rnd() - 0.5) * 0.2, dy / SR + 0.45 + (rnd() - 0.5) * 0.15, 1).normalize(), g = new T.Group();
+      g.position.copy(pos); g.quaternion.setFromUnitVectors(Y, n); g.rotateY(rnd() * 6); g.scale.setScalar(isP ? 1.05 : 1.12 + rnd() * 0.1);
+      if (isP) g.add(poinsettia(CFG.poinWhite(choice, i))); else add(g, roseGeo(PAL[roseKey(choice, i)], 100 + i * 13), roseMat);
+      add(g, new T.SphereGeometry(0.14, 12, 9), stemMat, 0, -0.08, 0).scale.set(1, 0.8, 1);
+      const base = pos.clone().addScaledVector(n, -0.1), mid = base.clone().lerp(NECKL, 0.55); mid.x *= 0.5; mid.z *= 0.5;
+      add(flowers, new T.TubeGeometry(new T.CatmullRomCurve3([base, base.clone().addScaledVector(n, -0.7), mid, NECKL]), 14, 0.055, 6), stemMat);
+      flowers.add(g);
+    });
+  }
+
+  // ---------- view: still, no turning ----------
+  function render(){ renderer.render(scene3, cam); }
+  function fit(){
+    const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return;
+    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2.5)); renderer.setSize(w, h, false);
+    cam.aspect = w / h; const th = Math.tan(cam.fov * Math.PI / 360), d = Math.max(5.5 / th, 3.8 / (th * cam.aspect)) / 0.87;     // 13% smaller
+    cam.near = d - 9; cam.far = d + 9; cam.position.set(0, -0.1, d); cam.lookAt(0, -1.6, 0); cam.updateProjectionMatrix(); render();
+  }
+  let raf = 0;
+  const sw = $("#bqSw"); let choice = CFG.def;
+  CFG.choices.forEach(n => {
+    const b = document.createElement("button"); b.style.setProperty("--c", CFG.sw[n]); b.setAttribute("aria-label", n + " flowers"); b.setAttribute("aria-pressed", n === choice);
+    b.addEventListener("click", () => { choice = n; sw.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); buildFlowers(n); render(); });
+    sw.appendChild(b);
+  });
+  buildFlowers(choice);
+  function open(){                                                                           // the bouquet rises out of the gift
+    fit(); cancelAnimationFrame(raf);
+    if (reduceMotion){ bq.scale.setScalar(1); bq.position.y = 0; render(); return; }
+    const t0 = performance.now(), D2 = 800;
+    (function tick(now){ const p = Math.min(1, (now - t0) / D2), e = 1 - Math.pow(1 - p, 3);
+      bq.scale.setScalar(lerp(0.6, 1, e)); bq.position.y = lerp(-1.2, 0, e); render(); if (p < 1) raf = requestAnimationFrame(tick); })(t0);
+  }
+  return { fit, open };
+}
+
+/* =========================================================
+   GIFT 2 -> THE WISH (a Christmas letter). When it is sealed, EmailJS e-mails it to you.
+   ========================================================= */
+/* ✏️ paste your three EmailJS values here (emailjs.com -> Account / Email Services / Email Templates) */
+const EMAILJS = { publicKey: "VhWFIh90HU1pAnGzs", serviceId: "service_ab1k76r", templateId: "template_wyzsazi" };
+
+let wishState = "write";                     // write -> sending -> sent   (or failed -> try again)
+const wait = ms => new Promise(r => setTimeout(r, ms));
+async function sendWish(message, name){
+  if (/^YOUR_/.test(EMAILJS.publicKey + EMAILJS.serviceId + EMAILJS.templateId)) throw new Error("EmailJS is not set up yet: paste your keys at the top of the wish code");
+  const res = await fetch("https://api.emailjs.com/api/v1.0/email/send", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ service_id: EMAILJS.serviceId, template_id: EMAILJS.templateId, user_id: EMAILJS.publicKey,
+      template_params: { message, from_name: name || "(no name)", sent_at: new Date().toLocaleString() } })     // use {{message}} {{from_name}} {{sent_at}} in your template
+  });
+  if (!res.ok) throw new Error("EmailJS said " + res.status + ": " + await res.text());
+}
+const sendOk = (m, n) => sendWish(m, n).then(() => true, e => { console.warn(e); return false; });
+function setWishMsg(s){ $("#wMsg").textContent = s; }
+function checkWish(){ if (wishState === "write") $("#wSeal").disabled = $("#wishText").value.trim().length < 10; }
+$("#wishText").addEventListener("input", checkWish);
+
+function onGift2(){
+  if (scene !== "room") return;
+  hideGTip(2);
+  const g = $("#gift2"); g.classList.remove("hop"); void g.getBoundingClientRect(); g.classList.add("hop");
+  playSfx("pop.mp3", 0.5);
+  setTimeout(openWish, 420);
+}
+makeTappable($("#gift2"), onGift2);
+function openWish(){
+  if (scene !== "room") return;
+  scene = "wish"; clearTimeout(roomTimer);
+  const el = $("#wish"); el.style.background = BQ_BG; el.hidden = false; void el.offsetWidth; el.classList.add("show");
+  checkWish();
+}
+function closeWish(){
+  if (scene !== "wish") return;
+  scene = "room"; $("#wish").classList.remove("show"); $("#wishText").blur(); $("#wishName").blur();
+  setTimeout(() => { if (scene !== "wish") $("#wish").hidden = true; }, 450);
+  scheduleRoomBurst(900);
+}
+function finishWish(ok){
+  const seal = $("#wSeal"); seal.disabled = false;
+  if (ok){ wishState = "sent"; setWishMsg("Your wish is sealed , private ♥"); seal.textContent = "Done"; $("#wNote").hidden = true; }
+  else { wishState = "failed"; setWishMsg("It didn't send. Check your connection and try again."); seal.textContent = "Try again"; }
+}
+async function sealWish(){
+  const text = $("#wishText").value.trim(), name = $("#wishName").value.trim(), seal = $("#wSeal");
+  if (wishState === "sent") return closeWish();
+  if (wishState === "sending" || text.length < 10) return;
+  if (wishState === "failed"){ wishState = "sending"; seal.disabled = true; setWishMsg("Sending…"); finishWish(await sendOk(text, name)); return; }
+  wishState = "sending"; seal.disabled = true;
+  $("#wishText").readOnly = $("#wishName").readOnly = true; $("#wishText").blur(); $("#wishName").blur();
+  const el = $("#wish"), sent = sendOk(text, name);                                         // the e-mail goes out right away, the animation plays meanwhile
+  setWishMsg("Sealing your wish…"); el.classList.add("sealing");
+  setTimeout(() => el.classList.add("closed"), reduceMotion ? 50 : 900);                    // letter folds in, flap closes...
+  setTimeout(() => el.classList.add("waxed"), reduceMotion ? 100 : 1550);                   // ...and the wax seal is stamped
+  const [ok] = await Promise.all([sent, wait(reduceMotion ? 200 : 2300)]);
+  finishWish(ok);
+}
+$("#wSeal").onclick = sealWish;
+$("#wBack").onclick = closeWish;
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeWish(); });
+
+/* =========================================================
+   "TAP" TIPS above the gifts  +  GIFT 3 -> THE FIREWORK SHOW
+   ========================================================= */
+function hideGTip(n){ const g = $("#gtip" + n); if (g) g.classList.add("gone"); }
+const mulb = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+
+/* ---- the landscape: far snowy mountains, the lake with a lit cabin, the mountain top in front ---- */
+const showRidge = (u, k) => { const a = 1 - Math.abs(Math.sin(u * (4.2 + k) + k * 1.7)), b = 1 - Math.abs(Math.sin(u * (9.5 + k * 2) + k)), d = Math.sin(u * 31 + k * 3); return Math.pow(a, 1.6) * 0.66 + Math.pow(b, 2.2) * 0.28 + d * 0.025; };
+function showMount(c, W, base, amp, k, c0, c1, line){
+  const g = c.createLinearGradient(0, base - amp, 0, base); g.addColorStop(0, c0); g.addColorStop(1, c1);
+  c.beginPath(); c.moveTo(0, base + 2); for (let x = 0; x <= W + 3; x += 3) c.lineTo(x, base - amp * showRidge(x / W, k)); c.lineTo(W + 3, base + 2); c.closePath(); c.fillStyle = g; c.fill();
+  if (line){ c.beginPath(); for (let x = 0; x <= W + 3; x += 3){ const y = base - amp * showRidge(x / W, k); x ? c.lineTo(x, y) : c.moveTo(x, y); } c.strokeStyle = line; c.lineWidth = 1.2; c.stroke(); }
+}
+function showPine(c, x, base, h, fill){
+  const hw = h * 0.3; c.fillStyle = fill; c.beginPath();
+  for (let i = 0; i < 3; i++){ const ay = base - h + i * h * 0.27, by = ay + h * 0.45, w = hw * (0.55 + i * 0.3); c.moveTo(x, ay); c.lineTo(x + w, by); c.lineTo(x - w, by); c.closePath(); }
+  c.fill();
+}
+function showCabin(c, cx, base, w){
+  const h = w * 0.42, x0 = cx - w / 2;
+  let g = c.createRadialGradient(cx, base - h * 0.6, 0, cx, base - h * 0.6, w * 1.6); g.addColorStop(0, "rgba(255,170,80,.30)"); g.addColorStop(1, "rgba(255,170,80,0)"); c.fillStyle = g; c.fillRect(cx - w * 1.7, base - w * 1.6, w * 3.4, w * 2);
+  c.fillStyle = "#4a2f20"; c.fillRect(x0, base - h, w, h);
+  c.fillStyle = "#2b1f1c"; c.beginPath(); c.moveTo(x0 - w * 0.08, base - h); c.lineTo(cx, base - h - w * 0.36); c.lineTo(x0 + w * 1.08, base - h); c.closePath(); c.fill();
+  c.strokeStyle = "#eef6fb"; c.lineWidth = w * 0.07; c.lineJoin = "round"; c.beginPath(); c.moveTo(x0 - w * 0.08, base - h); c.lineTo(cx, base - h - w * 0.36); c.lineTo(x0 + w * 1.08, base - h); c.stroke();
+  c.fillStyle = "#3a2a26"; c.fillRect(x0 + w * 0.72, base - h - w * 0.3, w * 0.1, w * 0.22); c.fillStyle = "#eef6fb"; c.fillRect(x0 + w * 0.7, base - h - w * 0.32, w * 0.14, w * 0.04);
+  for (let i = 0; i < 4; i++){ c.fillStyle = `rgba(200,215,225,${0.16 - i * 0.03})`; c.beginPath(); c.arc(x0 + w * 0.77 + i * w * 0.07, base - h - w * (0.42 + i * 0.13), w * (0.05 + i * 0.03), 0, 6.2832); c.fill(); }
+  const wins = [x0 + w * 0.14, x0 + w * 0.66], ww = w * 0.2;
+  wins.forEach(wx => { const wy = base - h * 0.78; g = c.createRadialGradient(wx + ww / 2, wy + ww / 2, 0, wx + ww / 2, wy + ww / 2, ww * 1.7); g.addColorStop(0, "rgba(255,190,100,.6)"); g.addColorStop(1, "rgba(255,190,100,0)"); c.fillStyle = g; c.fillRect(wx - ww, wy - ww, ww * 3, ww * 3);
+    c.fillStyle = "#ffd98a"; c.fillRect(wx, wy, ww, ww * 0.9); c.fillStyle = "rgba(60,30,10,.6)"; c.fillRect(wx + ww / 2 - 0.4, wy, 0.8, ww * 0.9); });
+  c.fillStyle = "#2a1a12"; c.fillRect(cx - w * 0.07, base - h * 0.62, w * 0.14, h * 0.62);
+  return wins.map(x => x + ww / 2);
+}
+function drawShowBack(c, W, H){
+  const r = mulb(11), lakeT = H * 0.575, lakeB = H * 0.8;
+  let g = c.createLinearGradient(0, 0, 0, lakeT); g.addColorStop(0, "#030914"); g.addColorStop(0.45, "#08192b"); g.addColorStop(0.8, "#12384a"); g.addColorStop(1, "#2a6a72"); c.fillStyle = g; c.fillRect(0, 0, W, lakeT + 2);
+  g = c.createRadialGradient(W * 0.5, lakeT, 0, W * 0.5, lakeT, W * 0.75); g.addColorStop(0, "rgba(90,200,190,.22)"); g.addColorStop(1, "rgba(90,200,190,0)"); c.fillStyle = g; c.fillRect(0, 0, W, lakeT);
+  for (let i = 0; i < 150; i++){ c.fillStyle = `rgba(255,255,255,${0.25 + r() * 0.7})`; const s = r() < 0.08 ? 1.6 : 0.8 + r() * 0.5; c.fillRect(r() * W, r() * lakeT * 0.85, s, s); }
+  const mx = W * 0.64, my = H * 0.1; g = c.createRadialGradient(mx, my, 0, mx, my, 70); g.addColorStop(0, "rgba(243,236,203,.35)"); g.addColorStop(1, "rgba(243,236,203,0)"); c.fillStyle = g; c.fillRect(mx - 70, my - 70, 140, 140);
+  g = c.createRadialGradient(mx - 6, my - 6, 2, mx, my, 24); g.addColorStop(0, "#fffdf2"); g.addColorStop(0.6, "#f3eccb"); g.addColorStop(1, "#e2d8ab"); c.fillStyle = g; c.beginPath(); c.arc(mx, my, 22, 0, 6.2832); c.fill();
+  const ranges = () => { showMount(c, W, lakeT, H * 0.14, 1, "#a9c8d8", "#3b6577", "rgba(225,242,250,.55)"); showMount(c, W, lakeT, H * 0.075, 2.6, "#3f7084", "#16394a", "rgba(190,225,240,.3)"); };
+  ranges();
+  for (let x = -5; x < W + 5; x += 4 + r() * 5){ showPine(c, x, lakeT + 1, H * (0.012 + r() * 0.02), "#0b2830"); }
+  const wins = showCabin(c, W * 0.7, lakeT + 1, W * 0.14);
+  [0.57, 0.6, 0.64, 0.76, 0.79, 0.83].forEach(u => showPine(c, W * u, lakeT + 2, H * (0.03 + r() * 0.02), "#0a242c"));
+  // lake
+  g = c.createLinearGradient(0, lakeT, 0, lakeB + 40); g.addColorStop(0, "#1d5168"); g.addColorStop(0.5, "#0f3247"); g.addColorStop(1, "#081c2b"); c.fillStyle = g; c.fillRect(0, lakeT + 1, W, lakeB - lakeT + 60);
+  c.save(); c.beginPath(); c.rect(0, lakeT + 1, W, lakeB - lakeT + 60); c.clip(); c.globalAlpha = 0.3; const k = 0.5; c.translate(0, lakeT * (1 + k)); c.scale(1, -k); ranges(); c.restore();
+  wins.forEach(wx => { g = c.createLinearGradient(0, lakeT, 0, lakeT + H * 0.11); g.addColorStop(0, "rgba(255,190,100,.5)"); g.addColorStop(1, "rgba(255,190,100,0)"); c.fillStyle = g; c.fillRect(wx - W * 0.012, lakeT + 2, W * 0.024, H * 0.11); });
+  for (let i = 0; i < 70; i++){ c.fillStyle = `rgba(${r() < 0.5 ? "8,28,43" : "190,225,240"},${0.06 + r() * 0.1})`; c.fillRect(r() * W, lakeT + 3 + r() * (lakeB - lakeT + 40), 12 + r() * 40, 1.2); }
+}
+function menBox(W, H){ const w = Math.max(160, Math.min(W * 0.56, 280)), left = W / 2 - w / 2; return { w, left, top: H * 0.815 - w * 0.6 * 104 / 120, gx: left + w * 0.31, bx: left + w * 0.69 }; }
+function drawShowFront(c, W, H){
+  const crest = x => H * 0.805 + H * 0.05 * Math.pow(Math.abs(x / W - 0.5) * 2, 1.7), r = mulb(7);
+  let g = c.createLinearGradient(0, H * 0.7, 0, H * 0.82); g.addColorStop(0, "rgba(150,190,205,0)"); g.addColorStop(1, "rgba(150,190,205,.16)"); c.fillStyle = g; c.fillRect(0, H * 0.7, W, H * 0.12);   // a little mist
+  g = c.createLinearGradient(0, H * 0.8, 0, H); g.addColorStop(0, "#e6f1f7"); g.addColorStop(0.35, "#a9c2d3"); g.addColorStop(1, "#4f7188");
+  c.beginPath(); c.moveTo(-10, H + 10); for (let x = -10; x <= W + 10; x += 4) c.lineTo(x, crest(x)); c.lineTo(W + 10, H + 10); c.closePath(); c.fillStyle = g; c.fill();
+  c.beginPath(); for (let x = -10; x <= W + 10; x += 4){ const y = crest(x); x < 0 ? c.moveTo(x, y) : c.lineTo(x, y); } c.strokeStyle = "rgba(255,255,255,.7)"; c.lineWidth = 1.6; c.stroke();
+  for (let i = 0; i < 500; i++){ c.fillStyle = r() > 0.45 ? "rgba(255,255,255,.12)" : "rgba(40,80,125,.08)"; c.fillRect(r() * W, H * (0.82 + r() * 0.18), 1 + r() * 1.3, 1 + r() * 0.8); }
+  const mb = menBox(W, H);                                                                 // footprints: they walked up here side by side
+  [[mb.gx, W * 0.43, 0], [mb.bx, W * 0.57, 1]].forEach(([ex, sx, tr]) => { for (let i = 0; i < 9; i++){
+    const tt = i / 8, y = H * (0.99 - 0.14 * tt), x = sx + (ex - sx) * tt + Math.sin(tt * 7 + tr * 2) * 3 + (i % 2 ? 4 : -4) * (1 - tt * 0.4), rx = 3.2 + (1 - tt) * 3, ry = rx * 1.5;
+    c.fillStyle = "rgba(255,255,255,.5)"; c.beginPath(); c.ellipse(x + 0.6, y + 1.4, rx, ry, 0.1, 0, 6.2832); c.fill();
+    c.fillStyle = "rgba(70,105,140,.42)"; c.beginPath(); c.ellipse(x, y, rx, ry, 0.1, 0, 6.2832); c.fill(); } });
+  [[0.04, 0.21], [0.12, 0.13], [0.96, 0.2], [0.88, 0.12]].forEach(([u, hh]) => showPine(c, W * u, crest(W * u) + 8, H * hh, "#0a1f27"));
+}
+
+/* ---- the firework engine: bursts, willows, rings, hearts, stars, crossettes + text fireworks, with a lake reflection ---- */
+const FW = (function(){
+  const cv = $("#fwFx"), ctx = cv.getContext("2d"), trail = document.createElement("canvas"), tc = trail.getContext("2d"), comp = document.createElement("canvas"), cc = comp.getContext("2d");
+  const glow = document.createElement("canvas"); glow.width = glow.height = 32;
+  { const g = glow.getContext("2d"), gr = g.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, "rgba(255,255,255,1)"); gr.addColorStop(0.3, "rgba(255,255,255,.35)"); gr.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = gr; g.fillRect(0, 0, 32, 32); }
+  let W = 0, H = 0, dpr = 1, S = 1, lakeT = 0, lakeB = 0, raf = 0, last = 0, simT = 0, cycleT = 0, evi = 0, autoIn = 1, lastPop = 0, running = false;
+  const parts = [], rockets = [], later = [], R = rand;
+  const HUES = [355, 12, 38, 48, 140, 190, 212, 275, 320];
+  const SCRIPT = [[0.4, "volley"], [3.0, "hearts"], [6.0, "willows"], [9.0, "finale"]], END = 16;       // plays once; END = when the snowman appears (seconds)
+  let done = null;
+
+  function resize(w, h){
+    W = w; H = h; dpr = Math.min(devicePixelRatio || 1, 1.75); S = Math.max(0.8, h / 800); lakeT = h * 0.575; lakeB = h * 0.79;
+    [cv, trail, comp].forEach(c => { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); });
+    cv.style.width = w + "px"; cv.style.height = h + "px"; [ctx, tc, cc].forEach(c => c.setTransform(dpr, 0, 0, dpr, 0, 0));
+  }
+  function pop(v){ if (v <= .15) return Boom.crackle(); const n = performance.now(); if (n - lastPop < 60) return; lastPop = n; Boom.play(.9); }
+  function lightMen(h, a){ if (a < 0.2) return; const m = $("#fwMen"); m.style.setProperty("--fh", h); m.classList.remove("lit"); void m.getBoundingClientRect(); m.classList.add("lit"); }      // fireworks light the snowmen
+  function flash(x, y, hue, a){
+    lightMen(hue, a); const t = $("#fwTint"); t.style.transition = "none";
+    t.style.background = `radial-gradient(circle at ${x}px ${y}px, hsla(${hue},85%,60%,${a}) 0%, transparent ${Math.round(Math.min(W, H) * 0.5)}px)`; t.style.opacity = "1";
+    void t.offsetWidth; t.style.transition = "opacity 900ms ease-out"; t.style.opacity = "0";
+  }
+  function add(x, y, vx, vy, o){ if (parts.length > 950) return; parts.push(Object.assign({ x, y, px: x, py: y, vx, vy, life: 1, decay: 0.012, g: 0.03, drag: 0.985, h: 40, s: 90, l: 65, sz: 1.5 }, o)); }
+  function sphere(x, y, n, R0, o){ for (let i = 0; i < n; i++){ const a = R(0, 6.2832), z = R(-1, 1), sp = R0 * Math.sqrt(1 - z * z) * R(0.92, 1); add(x, y, Math.cos(a) * sp, Math.sin(a) * sp, o(i)); } }
+
+  function burst(x, y, type, hue){
+    const s = S, h = hue == null ? pick(HUES) : hue;
+    flash(x, y, h, 0.2); pop(0.24 + Math.random() * 0.08);
+    if (type === "peony") sphere(x, y, 90, R(2.2, 3.1) * s, () => ({ h: h + R(-8, 8), l: R(60, 80), decay: R(0.011, 0.016), g: 0.03 * s, sz: R(1.2, 1.8) }));
+    else if (type === "chrys"){ sphere(x, y, 120, R(2.4, 3.3) * s, () => ({ h: h + R(-10, 10), l: R(62, 82), decay: R(0.008, 0.012), g: 0.032 * s, glitter: Math.random() < 0.35, sz: 1.4 })); sphere(x, y, 30, 1.4 * s, () => ({ h: h + 40, l: 90, decay: 0.02, g: 0.02 * s, sz: 1.2 })); }
+    else if (type === "willow") sphere(x, y, 70, 2.4 * s, () => ({ h: 42, s: 85, l: R(65, 78), decay: R(0.0045, 0.0065), g: 0.04 * s, drag: 0.972, sz: 1.5 }));
+    else if (type === "ring"){ const tilt = R(0.25, 1), rot = R(0, 3.14), c = Math.cos(rot), sn = Math.sin(rot); for (let i = 0; i < 56; i++){ const a = i / 56 * 6.2832, vx = Math.cos(a) * 2.8 * s, vy = Math.sin(a) * 2.8 * s * tilt; add(x, y, vx * c - vy * sn, vx * sn + vy * c, { h: h + (i % 2) * 40, l: 70, decay: 0.013, g: 0.02 * s, drag: 0.978 }); } }
+    else if (type === "heart") for (let i = 0; i < 80; i++){ const a = i / 80 * 6.2832, hx = 16 * Math.pow(Math.sin(a), 3), hy = -(13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)); add(x, y, hx * 0.16 * s, hy * 0.16 * s, { h: pick([350, 340, 0]), s: 95, l: 62, decay: 0.0105, g: 0.012 * s, drag: 0.97, sz: 1.8 }); }
+    else if (type === "star") for (let i = 0; i < 60; i++){ const tt = i / 60 * 10, sg = Math.floor(tt), f = tt - sg, a0 = -Math.PI / 2 + sg * Math.PI / 5, a1 = a0 + Math.PI / 5, r0 = sg % 2 ? 0.45 : 1, r1 = sg % 2 ? 1 : 0.45;
+      add(x, y, (Math.cos(a0) * r0 * (1 - f) + Math.cos(a1) * r1 * f) * 3 * s, (Math.sin(a0) * r0 * (1 - f) + Math.sin(a1) * r1 * f) * 3 * s, { h: 48, l: 75, decay: 0.012, g: 0.015 * s, drag: 0.975, sz: 1.7 }); }
+    else if (type === "saturn"){ sphere(x, y, 60, 2 * s, () => ({ h, l: 72, decay: 0.014, g: 0.025 * s })); for (let i = 0; i < 44; i++){ const a = i / 44 * 6.2832; add(x, y, Math.cos(a) * 3.4 * s, Math.sin(a) * 3.4 * s * 0.22, { h: h + 50, l: 80, decay: 0.014, g: 0.02 * s, drag: 0.978 }); } }
+    else if (type === "cross") for (let i = 0; i < 9; i++){ const a = i / 9 * 6.2832 + R(-0.15, 0.15); add(x, y, Math.cos(a) * 2.4 * s, Math.sin(a) * 2.4 * s, { h, l: 75, decay: 0.016, g: 0.03 * s, sz: 2.2, split: true }); }
+  }
+  function launch(x, ty, go){
+    const y0 = lakeT - 6, dist = Math.max(60, y0 - ty), g = 0.07, v0 = Math.sqrt(2 * g * dist), T = v0 / g, x0 = x + R(-25, 25);
+    Boom.whistle(T / 60);
+    rockets.push({ x: x0, y: y0, vx: (x - x0) / T, vy: -v0, g, ty, go });
+  }
+  const TYPES = ["willow", "willow", "heart", "heart", "star", "cross", "cross"];      // no round/circle bursts
+  function shot(x, ty, type, hue){ launch(x, ty, (bx, by) => burst(bx, by, type || pick(TYPES), hue)); }
+  function later_(ms, fn){ later.push({ at: simT + ms / 1000, fn }); }
+
+  function runEvent(e){
+    if (e[1] === "volley") for (let i = 0; i < 4; i++) later_(i * 220, () => shot(R(0.15, 0.85) * W, R(0.15, 0.4) * H));
+    else if (e[1] === "hearts"){ shot(W * 0.27, H * 0.27, "heart", 350); later_(500, () => shot(W * 0.73, H * 0.27, "heart", 345)); }
+    else if (e[1] === "finale") for (let i = 0; i < 12; i++) later_(i * 260, () => shot(R(0.1, 0.9) * W, R(0.12, 0.42) * H));
+    else if (e[1] === "willows") [0.25, 0.5, 0.75].forEach((u, i) => later_(i * 450, () => shot(u * W, H * 0.22, "willow")));
+  }
+  function simStep(dt){
+    const k = dt * 60; simT += dt; cycleT += dt;
+    if (done && cycleT >= END){ const f = done; done = null; f(); }
+    while (evi < SCRIPT.length && SCRIPT[evi][0] <= cycleT){ runEvent(SCRIPT[evi]); evi++; }
+    for (let i = later.length - 1; i >= 0; i--) if (later[i].at <= simT){ const f = later[i].fn; later.splice(i, 1); f(); }
+    autoIn -= dt;
+    if (autoIn <= 0 && cycleT < 12){ autoIn = R(0.45, 1.1) * (reduceMotion ? 2 : 1); shot(R(0.1, 0.9) * W, R(0.12, 0.42) * H); }
+    for (let i = rockets.length - 1; i >= 0; i--){
+      const r = rockets[i]; r.vy += r.g * k; r.x += r.vx * k; r.y += r.vy * k;
+      add(r.x, r.y, R(-0.3, 0.3), R(0.2, 0.8), { decay: 0.09, g: 0.02, sz: 1.1, h: 40, s: 40, l: 85, drag: 0.9 });
+      if (r.vy >= -0.6 || r.y <= r.ty){ rockets.splice(i, 1); r.go(r.x, r.y); }
+    }
+    for (let i = parts.length - 1; i >= 0; i--){
+      const p = parts[i]; p.px = p.x; p.py = p.y; const dg = Math.pow(p.drag, k);
+      p.vx *= dg; p.vy = p.vy * dg + p.g * k; p.x += p.vx * k; p.y += p.vy * k; p.life -= p.decay * k;
+      if (p.split && p.life < 0.55){ const a0 = Math.atan2(p.vy, p.vx); for (let j = 0; j < 4; j++){ const a = a0 + j * 1.5708 + 0.4; add(p.x, p.y, Math.cos(a) * 1.5 * S, Math.sin(a) * 1.5 * S, { h: p.h, l: 80, decay: 0.02, g: 0.025 * S, sz: 1.3 }); } pop(0.1); parts.splice(i, 1); continue; }
+      if (p.life <= 0) parts.splice(i, 1);
+    }
+  }
+  function draw(now){
+    tc.globalCompositeOperation = "destination-out"; tc.fillStyle = "rgba(0,0,0,.2)"; tc.fillRect(0, 0, W, H);
+    tc.globalCompositeOperation = "lighter"; tc.lineCap = "round";
+    for (const p of parts){ const a = Math.max(0, p.life) * (p.glitter ? (Math.random() < 0.5 ? 1 : 0.25) : 1);
+      tc.strokeStyle = `hsla(${p.h},${p.s}%,${p.l}%,${a})`; tc.lineWidth = p.sz; tc.beginPath(); tc.moveTo(p.px, p.py); tc.lineTo(p.x + 0.01, p.y); tc.stroke(); }
+    for (const r of rockets){ tc.fillStyle = "rgba(255,246,210,.95)"; tc.beginPath(); tc.arc(r.x, r.y, 1.5, 0, 6.2832); tc.fill(); }
+    cc.globalCompositeOperation = "source-over"; cc.clearRect(0, 0, W, H); cc.drawImage(trail, 0, 0, W, H); cc.globalCompositeOperation = "lighter";
+    ctx.clearRect(0, 0, W, H); ctx.drawImage(comp, 0, 0, W, H);
+    const kk = 0.42, rowH = 3;                                                                 // the lake mirrors the sky (rippled)
+    for (let y = lakeT; y < lakeB; y += rowH){
+      const t = (y - lakeT) / (lakeB - lakeT), sy = lakeT - (y - lakeT) / kk, sh = rowH / kk; if (sy - sh < 0) break;
+      ctx.globalAlpha = 0.34 * (1 - t * 0.85); ctx.drawImage(comp, 0, (sy - sh) * dpr, W * dpr, sh * dpr, Math.sin(now / 600 + y * 0.35) * (1 + t * 3), y, W, rowH);
+    }
+    ctx.globalAlpha = 1;
+  }
+  function loop(now){ raf = requestAnimationFrame(loop); const dt = Math.min(0.05, (now - last) / 1000); last = now; simStep(dt); draw(now); }
+  return {
+    resize,
+    start(onEnd){ if (running) return; done = onEnd; running = true; parts.length = rockets.length = later.length = 0; tc.clearRect(0, 0, W, H); simT = cycleT = 0; evi = 0; autoIn = 0.8; last = performance.now(); raf = requestAnimationFrame(loop); },
+    stop(){ running = false; cancelAnimationFrame(raf); },
+    tap(x, y){ shot(x, Math.max(H * 0.1, Math.min(y, lakeT - 80))); },
+    _sim(sec){ for (let i = 0; i < sec * 60; i++) simStep(1 / 60); draw(performance.now()); }       // (only used for testing)
+  };
+})();
+
+function layoutShow(){
+  const el = $("#show"), W = el.clientWidth, H = el.clientHeight, dpr = Math.min(devicePixelRatio || 1, 1.75);
+  [["#fwBg", drawShowBack], ["#fwFg", drawShowFront]].forEach(([sel, fn]) => { const c = $(sel), x = c.getContext("2d"); c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); c.style.width = W + "px"; c.style.height = H + "px"; x.setTransform(dpr, 0, 0, dpr, 0, 0); fn(x, W, H); });
+  FW.resize(W, H);
+  const b = menBox(W, H), men = $("#fwMen");                                               // the two snowmen: small, far away, on the mountain top
+  men.style.width = b.w + "px"; men.style.left = b.left + "px"; men.style.top = b.top + "px";
+}
+function onGift3(){
+  if (scene !== "room") return;
+  hideGTip(3);
+  const g = $("#gift3"); g.classList.remove("hop"); void g.getBoundingClientRect(); g.classList.add("hop");
+  playSfx("pop.mp3", 0.5);
+  setTimeout(openShow, 420);
+}
+makeTappable($("#gift3"), onGift3);
+let noteTimer = 0;
+function resetNote(){
+  clearTimeout(noteTimer); $("#fwNote").classList.remove("show", "open"); $("#fwMen").classList.remove("boom");
+  document.querySelectorAll(".puff").forEach(p => p.remove());
+}
+function burstSnowman(){
+  const show = $("#show"), box = show.getBoundingClientRect(), r = $("#fwMen g.you").getBoundingClientRect(), post = $("#fwPost");
+  const x = r.left + r.width / 2 - box.left, y = r.top + r.height / 2 - box.top, tx = post.offsetLeft + 64, ty = post.offsetTop + 95;
+  $("#fwMen").classList.add("boom"); playSfx("snow.mp3", 1);
+  for (let i = 0; i < 70 && !reduceMotion && show.animate; i++){
+    const p = document.createElement("div"), d = rand(4, 11); p.className = "puff"; p.style.width = p.style.height = d + "px"; show.appendChild(p);
+    const at = (a, b) => `translate(${a}px,${b}px)`;
+    p.animate([{ transform: at(x, y) }, { transform: at(x + rand(-80, 80), y + rand(-90, 50)), offset: .35 }, { transform: at(tx + rand(-35, 35), ty + rand(-55, 50)) }],
+      { duration: rand(1100, 1500), easing: "ease-in-out", fill: "forwards" }).onfinish = () => p.remove();
+  }
+  noteTimer = setTimeout(() => { $("#fwNote").classList.add("show"); playSfx("snow.mp3", .9); }, reduceMotion ? 0 : 1300);
+}
+function openShow(){
+  if (scene !== "room") return;
+  scene = "show"; clearTimeout(roomTimer);
+  const el = $("#show"); el.hidden = false; layoutShow(); void el.offsetWidth; el.classList.add("show");
+  resetNote(); bgm.volume = .2;
+  FW.start(burstSnowman);
+}
+function closeShow(){
+  if (scene !== "show") return;
+  scene = "room"; $("#show").classList.remove("show"); FW.stop(); resetNote(); bgm.volume = MUSIC_VOLUME;
+  setTimeout(() => { if (scene !== "show") $("#show").hidden = true; }, 450);
+  scheduleRoomBurst(900);
+}
+$("#fwBack").onclick = closeShow;
+$("#show").addEventListener("pointerdown", e => { if (!e.target.closest("#fwBack, #fwNote")) FW.tap(e.clientX, e.clientY); });      // tap the sky: a rocket
+makeTappable($("#fwPost"), () => { playSfx("snow.mp3", 0.9); wiggleEl($("#fwSnowman")); $("#fwNote").classList.add("open"); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeShow(); });
+window.addEventListener("resize", () => { if (scene === "show") layoutShow(); });
+</script>
+</body>
+</html>
